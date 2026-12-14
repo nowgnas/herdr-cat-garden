@@ -221,6 +221,25 @@ const CUSHION = [
   ".oKKKKKKKKKKKKKKKKo.",
   "..oooooooooooooooo..",
 ];
+// 고양이 뒤와 앞에 겹쳐 그리는 골판지 상자.
+const BOX_BACK = [
+  ".oooooooooooooooooooo.",
+  "oTTTTTTTTTTTTTTTTTTTTo",
+  "otttttttttttttttttttto",
+  "otttttttttttttttttttto",
+  "otttttttttttttttttttto",
+  ".oooooooooooooooooooo.",
+];
+const BOX_FRONT = [
+  ".oooooooooooooooooooo.",
+  "oTffffffffffffffffffTo",
+  "oTffFfffffffFfffffffTo",
+  "oTffFfffffffFfffffffTo",
+  "oTffffffFFffffffffffTo",
+  "oTffffffFFffffffffffTo",
+  "oTffffffffffffffffffTo",
+  ".oooooooooooooooooooo.",
+];
 // 완료 깃발(초록 바탕에 흰 체크)
 const FLAG = [
   "oooooooo.",
@@ -451,7 +470,7 @@ const ITEMS = [
   ["hills", HILLS], ["sun", SUN], ["cloud", CLOUD], ["cloudS", CLOUD_S], ["tree", TREE], ["bush", BUSH],
   ["fence", FENCE_TILE], ["ground", GROUND], ["bicycle", BICYCLE], ["can", WATERING_CAN], ["pot", POT_PLANT],
   ["mailbox", MAILBOX], ["pond", POND], ["flowerR", flower("r")], ["flowerY", flower("w")], ["flowerK", flower("k")],
-  ["flowerV", flower("v")], ["cushion", CUSHION], ["flag", FLAG], ["sign", SIGN],
+  ["flowerV", flower("v")], ["boxBack", BOX_BACK], ["boxFront", BOX_FRONT], ["cushion", CUSHION], ["flag", FLAG], ["sign", SIGN],
 ].map(([name, rows]) => ({ name, rows }));
 
 const packed = packShelves(ITEMS, SHEET_W);

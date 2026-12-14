@@ -20,7 +20,7 @@ Every `agents()` item (one terminal/pane) is one cat in its space's plot
 (`groupBySpace`). Inside a plot, the left side is the **rest** side (idle and
 done cats; columns fill from the left), and the right side is the **lawn** side (working,
 blocked, error and unknown cats; columns fill from the right). When a status
-changes between the two sides, the cat walks across its plot.
+changes between the two sides, the cat walks across its plot. Only idle cats rest in cardboard boxes.
 
 Plot width and cat size depend only on the number of cats in the plot (`colsWorst`: the
 worst rest/lawn split). A status change therefore never resizes a plot or moves the
@@ -30,7 +30,7 @@ other cats.
 
 | status | side | pose | extra |
 | --- | --- | --- | --- |
-| `idle` | rest | sleep (curled, on a cushion) | floating "z Z" |
+| `idle` | rest | sleep (curled, in a cardboard box) | floating "z Z" |
 | `done` | rest | happy | small flag, full bar |
 | `working` | lawn | walk (2 frames), paces a little | '작업 중', shimmer bar |
 | `blocked` | lawn | alert | '! 승인 대기' bubble |

@@ -358,24 +358,24 @@ export class GardenView {
     return row;
   }
 
-  // 스프라이트 상자: 자세별 프레임 + 방석(잠) / 깃발(완료)
+  // 대기 중에만 골판지 뒤판 → 고양이 → 앞판 순서로 그립니다.
   body(cat, tier, pose, animate, now) {
-    const size = tier.sprite, box = div().relative().w(tier.w).h(size).flex_none().flex().justify_center();
-    if (pose === "walk") {
-      // 작업 중: 자리에서 계속 걷고 조금씩 오갑니다(큰 칸). 자리 이동 중이면 오가지 않고 걷기만.
-      const pace = animate && !isWalking(cat, now) && tier.key !== "mini" ? Math.round((tier.w - size) / 3) : 0;
-      const w = div().relative().size(size).flex_none().child(this.walker(cat.row, cat.facing, size, animate));
-      return box.child(pace ? w.loop("left", { from: -pace / 2, to: pace / 2, period: 2600 }) : w);
+    const size = tier.sprite, scale = size / SPRITE, boxScale = size / 20;
+    const container = div().relative().size(size).flex_none();
+    const boxX = (size - PROPS.boxFront.w * boxScale) / 2;
+    const resting = cat.entry?.status === "idle";
+    if (resting) container.child(at(prop("boxBack", boxScale), boxX, size - PROPS.boxBack.h * boxScale - 5 * boxScale));
+    if (pose === "walk") container.child(this.walker(cat.row, cat.facing, size, animate));
+    else {
+      const col = { sleep: FRAME.sleep, happy: FRAME.happy, alert: FRAME.alert }[pose] ?? FRAME.sit;
+      container.child(at(sprite(cat.row, col, size), 0, pose === "sleep" ? -3 * scale : 0));
     }
-    const col = { sleep: FRAME.sleep, happy: FRAME.happy, alert: FRAME.alert }[pose] ?? FRAME.sit;
-    const scale = size / SPRITE;
-    // 방석은 고양이보다 넓게, 고양이 아래쪽 절반쯤에 깔아 둡니다.
-    const cs = scale * 1.4;
-    if (pose === "sleep") box.child(at(prop("cushion", cs), (tier.w - PROPS.cushion.w * cs) / 2, size - PROPS.cushion.h * cs * 0.55));
-    box.child(sprite(cat.row, col, size).relative());
-    if (pose === "happy") box.child(at(div().id(`garden-flag-${cat.id}`), tier.w / 2 + size / 2 - 2, size - PROPS.flag.h * scale * 0.6)
+    if (resting) container.child(at(prop("boxFront", boxScale), boxX, size - PROPS.boxFront.h * boxScale));
+    if (pose === "happy") container.child(at(div().id(`garden-flag-${cat.id}`), size - 2, size - PROPS.flag.h * scale * 0.6)
       .child(prop("flag", scale * 0.6)));
-    return box;
+    const pace = pose === "walk" && animate && !isWalking(cat, now) && tier.key !== "mini" ? Math.round((tier.w - size) / 3) : 0;
+    return div().relative().w(tier.w).h(size).flex_none().flex().justify_center()
+      .child(pace ? container.loop("left", { from: -pace / 2, to: pace / 2, period: 2600 }) : container);
   }
 
   progressBar(entry, animate, width = 46) {
