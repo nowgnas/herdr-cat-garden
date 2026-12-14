@@ -47,15 +47,26 @@ for tool in herdr-app hc Xvfb python3 git; do
 done
 
 # ── 임시 작업 공간: 홈·앱 홈·런타임(소켓)·XDG 를 모두 여기로 격리 ─────────────────
-# 사이드바에 폴더 경로가 보이므로, 실행마다 같은 화면이 나오도록 고정 경로를 쓴다(동시 실행은 pid 파일로 막음).
+# 사이드바에 폴더 경로가 보이므로, 실행마다 같은 화면이 나오도록 고정 경로를 쓴다.
+# 동시 실행은 작업 디렉터리 밖의 lock 으로 막는다. 디렉터리를 지우기 전에 잠금을 얻고 종료까지 유지한다.
 WORK=/tmp/herdr-gallery-demo
-if [ -L "$WORK" ]; then echo "$WORK 가 심볼릭 링크입니다" >&2; exit 1; fi
-if [ -e "$WORK/pid" ] && kill -0 "$(cat "$WORK/pid" 2>/dev/null)" 2>/dev/null; then
-  echo "다른 캡처가 실행 중입니다(pid $(cat "$WORK/pid"))" >&2; exit 1
+LOCK=/tmp/herdr-gallery-demo.lock
+LOCK_KIND=""
+if [ -L "$WORK" ] || [ -L "$LOCK" ]; then echo "$WORK 또는 $LOCK 가 심볼릭 링크입니다" >&2; exit 1; fi
+if command -v flock >/dev/null; then
+  exec 9>>"$LOCK"
+  flock -n 9 || { echo "다른 캡처가 실행 중입니다($LOCK 잠금 사용 중). 다른 캡처는 건드리지 않고 종료합니다." >&2; exit 1; }
+  LOCK_KIND=flock
+else
+  # flock 이 없으면 mkdir 이 원자적이라는 점을 이용한다. 비정상 종료로 남은 잠금은 사람이 지워야 한다.
+  mkdir "$LOCK.d" 2>/dev/null || { echo "다른 캡처가 실행 중이거나 이전 잠금이 남았습니다($LOCK.d). 다른 캡처는 건드리지 않고 종료합니다." >&2; exit 1; }
+  LOCK_KIND=mkdir
 fi
-rm -rf "$WORK"; mkdir -p "$WORK"; echo $$ >"$WORK/pid"
+rm -rf "$WORK"; mkdir -p "$WORK"
 export HOME="$WORK/home" HERDR_APP_HOME="$WORK/home/app" XDG_RUNTIME_DIR="$WORK/run"
 export XDG_CONFIG_HOME="$HOME/.config" XDG_STATE_HOME="$HOME/.local/state" XDG_CACHE_HOME="$HOME/.cache" XDG_DATA_HOME="$HOME/.local/share"
+# 모드가 읽는 캐시 경로 오버라이드(board-usage/usage.py)는 사용자 실제 캐시를 건드리지 못하게 임시 홈 안으로 고정한다.
+export HERDR_AGENT_BOARD_CACHE="$HOME/.cache/herdr-agent-board/usage-demo.json"
 export HERDR_TELEMETRY=0 DO_NOT_TRACK=1 HERDR_APP_NO_UPDATE=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 unset DBUS_SESSION_BUS_ADDRESS HC_SOCKET HC_TERMINAL_ID
 mkdir -p "$HOME" "$HERDR_APP_HOME" "$XDG_RUNTIME_DIR"
@@ -75,6 +86,8 @@ cleanup() {
   [ -n "$XVFB_PID" ] && kill "$XVFB_PID" 2>/dev/null || true
   sleep 0.5
   rm -rf "$WORK"
+  # 잠금은 마지막에 푼다(flock 은 fd 9 를 닫는 종료 시점에 풀린다).
+  [ "$LOCK_KIND" = mkdir ] && rmdir "$LOCK.d" 2>/dev/null || true
   exit "$rc"
 }
 trap cleanup EXIT INT TERM
