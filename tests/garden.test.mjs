@@ -17,7 +17,7 @@ import { SHEET_FILE, GARDEN_FILE } from "../scripts/build-cat-sheet.mjs";
 const agent = (address, status, space = "s1", extra = {}) => ({ address, status, space, space_name: space, ...extra });
 // 스페이스 목록(spaces()와 같은 모양에서 필요한 것만)
 const spacesOf = (...ids) => ids.map(id => ({ id, name: `space ${id}` }));
-const DEFAULT = { width: 1000, height: 258 }; // board-cards 기본 크기에서 툴바를 뺀 정원 필드
+const DEFAULT = { width: 1000, height: 298 }; // board-cards 기본 크기에서 툴바를 뺀 정원 필드
 function setup(list, spaces = spacesOf("s1"), size = DEFAULT) {
   const store = createStore(), g = createGarden();
   applyAgents(store, list);
@@ -175,9 +175,9 @@ test("칸 배치: 다 들어가면 같은 폭(칸이 움직이지 않음), 붐�
   assert.equal(assertGardenOk([...crowded, ...others], sp, DEFAULT), null);
 });
 
-test("기본 크기(1000×258·1200×258): 한 스페이스 10·40마리, 6스페이스 중 하나에 10마리도 정원", () => {
+test("기본 크기(1000×298·1200×298): 한 스페이스 10·40마리, 6스페이스 중 하나에 10마리도 정원", () => {
   for (const width of [1000, 1200]) {
-    const size = { width, height: 258 };
+    const size = { width, height: 298 };
     assert.equal(assertGardenOk([...Array(10)].map((_, i) => agent(`t${i}`, "idle")), spacesOf("s1"), size), null);
     assert.equal(assertGardenOk(statuses.map((s, i) => agent(`t${i}`, s)), spacesOf("s1"), size), null);
     assert.equal(assertGardenOk([...Array(40)].map((_, i) => agent(`t${i}`, statuses[i % 10])), spacesOf("s1"), size), null);
@@ -207,7 +207,7 @@ test("여러 줄: 스페이스가 많아 한 줄에 못 넣으면 두 줄로, �
 });
 
 test("모든 크기·분포에서: 정원이면 겹침 없이 자기 칸 안, 아니면 이유가 있는 목록", () => {
-  const sizes = [[420, 176], [520, 258], [700, 258], [1000, 258], [1200, 258], [1600, 300], [800, 420]];
+  const sizes = [[420, 176], [520, 298], [700, 298], [1000, 298], [1200, 298], [1600, 300], [800, 420]];
   const lists = [
     [],
     statuses.map((s, i) => agent(`t${i}`, s)),
@@ -226,7 +226,7 @@ test("대체 화면 경계: 좁은 창·낮은 창은 narrow, 40마리 초과는
   assert.ok(isNarrow({ width: NARROW_W - 1, height: 300 }));
   assert.ok(isNarrow({ width: 700, height: MIN_FIELD_H - 1 }));
   assert.ok(!isNarrow({ width: NARROW_W, height: MIN_FIELD_H }));
-  assert.ok(MIN_FIELD_H <= 258, "기본 크기는 정원");
+  assert.ok(MIN_FIELD_H <= 298, "기본 크기는 정원");
   const many = [...Array(GARDEN_MAX_CATS + 1)].map((_, i) => agent(`t${i}`, "idle"));
   const { store, sp } = setup(many);
   assert.equal(fallbackReason(DEFAULT, store, sp), "many");
@@ -278,12 +278,12 @@ test("상태가 바뀌어도 칸 폭·고양이 크기는 그대로, 그 칸의 
 test("배경: 산책 고양이 길은 땅 줄 안, 소품과 겹치지 않고 정원 칸 아래", () => {
   for (const width of [420, 700, 1000, 1600]) {
     const propW = name => PROPS[name].w * PROP_SCALE;
-    const g = groundLayout(width, 258, propW);
-    assert.equal(g.top, 258 - GROUND_H);
+    const g = groundLayout(width, 298, propW);
+    assert.equal(g.top, 298 - GROUND_H);
     assert.ok(g.paths.length >= 1 && g.paths.length <= 3, `${width}: 산책 고양이 ${g.paths.length}`);
     for (const p of g.paths) {
-      assert.ok(p.y >= lawnArea(width, 258).y + lawnArea(width, 258).h, "정원 칸 아래(땅 줄)");
-      assert.ok(p.y + p.size <= 258 && p.from >= 0 && p.to + p.size <= width && p.to > p.from);
+      assert.ok(p.y >= lawnArea(width, 298).y + lawnArea(width, 298).h, "정원 칸 아래(땅 줄)");
+      assert.ok(p.y + p.size <= 298 && p.from >= 0 && p.to + p.size <= width && p.to > p.from);
       for (const q of g.props) assert.ok(p.to + p.size <= q.x || p.from >= q.x + q.w, `${width}: ${p.id}가 ${q.name}와 겹침`);
       assert.ok(p.period >= 5000);
     }

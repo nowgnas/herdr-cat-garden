@@ -195,3 +195,5 @@ The fixed rail on the far right has **변경 파일 / Files / 최근 커밋 / To
 The tracked key file includes Herdr's standard macOS app, clipboard, and terminal navigation bindings alongside the board shortcuts. Cmd+Z and text selection inside a CLI prompt still depend on the terminal program's editing support.
 
 Task history keeps recent snapshots for up to eight paths so reopening does not wait for a new process. Fresh snapshots are reused for 30 seconds; **새로고침** forces a refresh. Parsed session caches live in `~/.cache/herdr-agent-board/history-v1/` and invalidate on log identity, size, or modification time changes. Cache errors fall back to reading the source logs. The panel initially renders 12 requests, with **작업 더 보기** for the next 12.
+
+The cat garden has an 80px Japanese street strip above the cats, with small machiya houses, shops, pagodas, office towers, apartments, and Mount Fuji. Opaque pale green plots keep the cats easy to see. The default panel is 330px tall, preserving the cats’ available space. Artwork is original pixel SVG generated from `garden-sprites.js`.

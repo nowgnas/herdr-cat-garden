@@ -37,11 +37,11 @@ export const motionOn = () => shared(MOTION_KEY) !== "off";
 
 // 장면 색(테마와 상관없이 밝은 정원 — 참고한 픽셀 아트처럼 채도 높은 색과 진한 외곽선)
 export const SCENE_COLORS = {
-  skyTop: "#7cc8f5", sky: "#a9defc", grass: "#6cc24a", ground: "#d3975b",
-  plot: "#9edc6c", plotEdge: "#2f6b2c", plotError: "#d9342b",
-  chip: "#fff4dd", ink: "#2b2340", muted: "#2f5a2a",
+  skyTop: "#cbdfea", sky: "#e5e3df", grass: "#88a981", ground: "#cec4b1",
+  plot: "#dbe8cd", plotEdge: "#637c5d99", plotError: "#d9342b",
+  chip: "#fff5e9", ink: "#393645", muted: "#435744",
   bubble: "#fff4dd", bubbleInk: "#c2185b", errorChip: "#d9342b",
-  barTrack: "#2f6b2c", barWork: "#ffd23f", barDone: "#ffffff", barOther: "#cfe8fb",
+  barTrack: "#637c5d", barWork: "#ffd23f", barDone: "#ffffff", barOther: "#cfe8fb",
 };
 const C = SCENE_COLORS;
 const tierOf = key => TIERS.find(t => t.key === key) ?? TIERS[0];
@@ -170,14 +170,33 @@ export class GardenView {
     out.push(at(div(), 0, 0).w(width).h(SKY_H).bg(C.sky));
     out.push(at(div(), 0, 0).w(width).h(12).bg(C.skyTop));
     for (let x = 0; x < width; x += propW("hills")) out.push(at(prop("hills"), x, SKY_H - 28));
+    out.push(at(prop("fuji").id("garden-fuji"), Math.max(0, Math.round(width * 0.48 - propW("fuji") / 2)), SKY_H - propH("fuji") - 1));
     out.push(at(prop("sun"), s.sun.x, s.sun.y));
     for (const [i, c] of s.clouds.entries()) {
       const el = at(div().id(`garden-cloud-${i}`), c.x, c.y).child(prop(c.name));
       out.push(animate ? el.loop("left", { from: c.x, to: c.x + c.drift, period: c.period, easing: "ease-in-out" }) : el);
     }
-    for (const x of s.trees) out.push(at(prop("tree"), x, SKY_H - propH("tree") - 6));
+    out.push(this.town(width));
+    for (const x of [8, width - propW("tree") - 8]) out.push(at(prop("tree"), x, SKY_H - propH("tree") - 6));
     for (let x = 0; x < width; x += propW("fence")) out.push(at(prop("fence"), x, SKY_H - propH("fence")));
     for (const x of s.bushes) out.push(at(prop("bush"), x, SKY_H - propH("bush")));
+    return out;
+  }
+
+  town(width) {
+    // 건물은 고양이 칸 위의 80px 띠 안에만 표시합니다.
+    const base = SKY_H - 9;
+    const out = at(div().id("garden-town"), 0, 0).w(width).h(SKY_H).overflow_hidden();
+    out.child(at(prop("fuji", 3).id("garden-mountain-backdrop"), Math.round(width * 0.5 - PROPS.fuji.w * 1.5), 3));
+    const buildings = ["machiya", "office", "shop", "apartment", "pagoda", "office", "apartment", "shop"];
+    for (let i = 0, x = 48; x < width - 30; i++, x += 64) {
+      const name = buildings[i % buildings.length], scale = name === "pagoda" ? 1 : 1.1;
+      out.child(at(prop(name, scale).id(`garden-building-${name}-${i}`), x, base - PROPS[name].h * scale));
+      if (name === "shop") out.child(at(div(), x + 10 * scale, base - 14 * scale)
+        .w(26 * scale).h(5 * scale).flex().items_center().justify_center().text_size(5).text_color("#fff5e9")
+        .child(["喫茶", "和菓子", "そば"][i % 3]));
+    }
+    out.child(at(div(), 0, base).w(width).h(3).bg("#c5b9a6"));
     return out;
   }
 
@@ -185,7 +204,7 @@ export class GardenView {
     const out = [], g = groundLayout(width, height, propW);
     out.push(at(div(), 0, g.top).w(width).h(GROUND_H).bg(C.ground));
     for (let x = 0; x < width; x += propW("ground")) out.push(at(prop("ground"), x, g.top));
-    for (const p of g.props) out.push(at(prop(p.name), p.x, g.top + GROUND_H - propH(p.name) - 1));
+    for (const p of g.props) out.push(at(prop(p.name).id(`garden-prop-${p.name}`), p.x, g.top + GROUND_H - propH(p.name) - 1));
     // 산책 고양이(장식): 땅 줄에서만 왕복하므로 정원 칸의 에이전트 고양이와 겹치지 않습니다. 클릭 안 됨.
     for (const [i, w] of g.paths.entries()) {
       const el = at(div().id(w.id), w.from, w.y);

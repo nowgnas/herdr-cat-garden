@@ -77,7 +77,7 @@ compact/mini use the shorter '! Approval').
 `layoutPlots` first tries one row of equal-width plots at full size. If that
 fails, it steps the most crowded plot down a tier at a time and widens it, giving the
 leftover width to the others (empty plots keep ≥ `MIN_PLOT_W` = 104px). After that it tries 2, 3, …
-rows of plots. At the default board-cards size (field ≈258px tall, 1000–1200px
+rows of plots. At the default board-cards size (field ≈298px tall, 1000–1200px
 wide), up to 40 agents fit, even when they are all in one space, and so does a
 crowded space of ~10 next to five others.
 
@@ -90,3 +90,9 @@ the full '! 승인 대기' chip, and uses no timers. The reasons are:
 - `crowded`: no combination of tiers, widths and rows fits (for example, 30 spaces).
 
 The list header says which reason applies.
+
+## Japanese garden scenery
+
+The sky includes snow-capped Mount Fuji and sakura trees. The bottom stone path carries a torii gate, stone lantern, pond, red bridge, and bamboo, with the walking cats staying in the free stretches. All art remains original generated pixel SVG; agent interactions stay the same. Sage greens and warm stone colors apply to the plot backgrounds.
+
+The 80px sky strip above the cats contains small machiya houses, Japanese shop signs, pagodas, office towers, apartments, and Fuji. Buildings are clipped to this strip. Opaque pale green plots keep the cats clear. The default panel height increases from 290px to 330px so the cat area retains its space.

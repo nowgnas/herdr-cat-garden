@@ -8,7 +8,7 @@ import { register } from "node:module";
 register("./harness/loader.mjs", import.meta.url);
 const { byIdPrefix, findAll, motionsOf } = await import("./harness/gpui.mjs");
 const { default: Board } = await import("../mods/board/main.js");
-const { VISIBILITY_POLL_MS } = await import("../mods/board/garden-view.js");
+const { VISIBILITY_POLL_MS, SCENE_COLORS } = await import("../mods/board/garden-view.js");
 const { WALK_MS, SETTLE_SLACK_MS, PLOT_HEADER, SKY_H, GROUND_H } = await import("../mods/board/garden.js");
 const { FRAME, SHEET_COLS } = await import("../mods/board/cat-sprites.js");
 
@@ -54,7 +54,7 @@ function env(agents = [], spaceIds = ["s1"]) {
 }
 beforeEach(() => env());
 
-const DEFAULT = { width: 1000, height: 258 }; // layouts/board.json의 290px 패널에서 툴바(30px)·테두리를 뺀 정원 필드
+const DEFAULT = { width: 1000, height: 298 }; // layouts/board.json의 330px 패널에서 툴바(30px)·테두리를 뺀 정원 필드
 // 마운트: init → 첫 render → 크기 알림 → 다시 render
 function mount(size = DEFAULT) {
   const view = new Board(), cx = makeCx();
@@ -152,7 +152,7 @@ test("여러 스페이스·여러 세션: 칸마다 스페이스 이름, 터미�
   assert.deepEqual(byIdPrefix(tree, "garden-bubble-").map(b => b.props.id).sort(), ["garden-bubble-t3", "garden-bubble-t7"]);
   assert.ok(texts(byIdPrefix(tree, "garden-bubble-t3")[0]).includes("! 승인 대기"));
   assert.equal(byIdPrefix(tree, "garden-error-").length, 0, "에러 신호가 없으면 에러 표시도 없음");
-  for (const k of ["a", "b", "c"]) assert.equal(plot(tree, k).props.border_color, "#2f6b2c", "칸 테두리도 평소 색");
+  for (const k of ["a", "b", "c"]) assert.equal(plot(tree, k).props.border_color, SCENE_COLORS.plotEdge, "칸 테두리도 평소 색");
   // 쉼터(대기·완료)는 칸 왼쪽, 잔디밭(작업 중·승인 대기)은 오른쪽
   const mid = k => box(plot(tree, k)).x + box(plot(tree, k)).w / 2;
   assert.ok(box(cat(tree, "t1")).x < mid("a") && box(cat(tree, "t2")).x > mid("a"));
@@ -247,7 +247,7 @@ test("기본 크기, 한 스페이스 10마리 + 다른 스페이스들: 붐비�
   const list = mkAgents([...statuses.map(s => [s, "busy"]), ["working", "s2"], ["idle", "s3"], ["blocked", "s4"]]);
   env(list, ["busy", "s2", "s3", "s4", "s5"]);
   for (const width of [1000, 1200]) {
-    const m = mount({ width, height: 258 }), tree = m.render();
+    const m = mount({ width, height: 298 }), tree = m.render();
     assert.equal(cats(tree).length, 13);
     assert.equal(byIdPrefix(tree, "garden-row-").length, 0, "목록으로 바뀌지 않음");
     noOverlap(cats(tree));
@@ -414,4 +414,36 @@ test("EN: 작은 칸(compact·mini)에서는 칸 폭에 맞는 짧은 말풍선 
   const tree = m.render(), b = byIdPrefix(cat(tree, "t2"), "garden-bubble-t2")[0];
   assert.equal(cat(tree, "t2").props.w, 46, "mini 칸");
   assert.ok(texts(b).includes("! Approval"));
+});
+
+test("일본풍 배경: 후지산과 도리이·석등·붉은 다리는 고양이 칸 밖에 표시", () => {
+  env(mkAgents(["working"]));
+  const tree = mount().render();
+  assert.equal(byIdPrefix(tree, "garden-fuji").length, 1);
+  const fuji = byIdPrefix(tree, "garden-fuji")[0];
+  assert.ok(fuji.props.top >= 0 && fuji.props.top < SKY_H);
+  for (const id of ["torii", "lantern", "bridge", "bamboo"]) {
+    const prop = byIdPrefix(tree, `garden-prop-${id}`)[0];
+    assert.ok(prop, `${id} 표시`);
+    assert.ok(prop.props.top >= DEFAULT.height - GROUND_H);
+  }
+  assert.ok(inPlot(tree, "t1", "s1"));
+});
+
+test("일본 거리 배경: 고양이 칸 위에 주택·상점·탑·도심 건물을 그린다", () => {
+  env(mkAgents(["idle", "working"]));
+  const tree = mount().render();
+  assert.equal(byIdPrefix(tree, "garden-town").length, 1);
+  for (const name of ["machiya", "shop", "pagoda", "office", "apartment"]) assert.ok(byIdPrefix(tree, `garden-building-${name}-`).length > 0, `${name} 건물`);
+  const town = byIdPrefix(tree, "garden-town")[0];
+  assert.equal(town.props.top, 0);
+  assert.equal(town.props.h, SKY_H);
+  for (const building of byIdPrefix(town, "garden-building-")) {
+    assert.ok(building.props.top >= 0);
+    assert.ok(building.props.top + building.props.h <= SKY_H);
+  }
+  const field = byIdPrefix(tree, "garden-field")[0];
+  const townIndex = field.kids.findIndex(n => n.props?.id === "garden-town");
+  const catIndex = field.kids.findIndex(n => n.props?.id === "garden-cat-t1");
+  assert.ok(townIndex >= 0 && catIndex > townIndex, "거리 띠를 먼저 그린다");
 });
