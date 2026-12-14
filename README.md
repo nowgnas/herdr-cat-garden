@@ -68,7 +68,7 @@ Spaces and skill/cost sit on the left; the header, agent area (`고양이 정원
 
 ![The cat garden with demo agents across multiple spaces: sleeping, walking, and '! 승인 대기' alert cats in green space plots, plus an empty plot and a crowded plot using mini slots](docs/screenshots/cat-garden.png)
 
-Each Herdr space gets one garden plot (with its name and cat count chip) and each terminal gets one cat with a coat derived from its address. Empty spaces show a `빈 자리 · 고양이 없음` sign; when no spaces exist yet, an empty-garden prompt is shown. Each plot has a resting side on the left (`idle`, `done`) and a lawn on the right (`working`, `blocked`, etc.), and cats walk across the plot using native GPUI `transition()` (~700 ms, latest status wins, no per-frame redraw timer) using only signals Herdr actually reports:
+Each Herdr space with agents gets one garden plot (with its name and cat count chip) and each terminal gets one cat with a coat derived from its address. Spaces without agents are hidden; when no agents are running, an empty-garden prompt is shown. Each plot has a resting side on the left (`idle`, `done`) and a lawn on the right (`working`, `blocked`, etc.), and cats walk across the plot using native GPUI `transition()` (~700 ms, latest status wins, no per-frame redraw timer) using only signals Herdr actually reports:
 
 | Status | Side | Cat pose & indicator |
 | --- | --- | --- |

@@ -200,7 +200,7 @@ export class GardenView {
     const { width, height } = this.size, out = [...this.sky(width, animate), ...this.ground(width, height, animate)];
     if (!this.g.plots.length) out.push(at(div().id("garden-empty"), 0, SKY_H + 20).w(width).flex().justify_center()
       .child(div().px(10).py(4).rounded(4).bg(C.chip).border(1).border_color(C.ink).text_size(10.5).text_color(C.ink)
-        .child(tr("스페이스가 없어요 — 스페이스를 만들면 정원 한 칸이 생겨요", "No spaces yet — each space becomes a garden plot"))));
+        .child(tr("아직 고양이가 없어요 — 에이전트를 실행하면 정원에 나타나요", "No cats yet — start an agent to see it in the garden"))));
     for (const plot of this.g.plots) out.push(this.plot(plot, glide));
     const byId = new Map(list.map(a => [a.address, a])), label = catLabels(list, tabLabel);
     for (const cat of this.g.cats.values()) out.push(this.agentCat(cat, byId.get(cat.id), label, { now, animate, glide }));

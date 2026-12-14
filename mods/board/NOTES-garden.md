@@ -10,9 +10,9 @@ Pure logic: `garden.js`. Drawing: `garden-view.js`. Pixel art: `cat-sprites.js` 
 From top to bottom, the field (the block minus its toolbar) is:
 
 - **Sky** (`SKY_H`): sun, three clouds that drift slowly, tiled hills, two trees, a tiled white fence, and two bushes.
-- **Lawn**: the garden plots. Each Herdr space (`spaces()`, in that order) is one plot with a name chip (space name + cat count).
+- **Lawn**: the garden plots. Each Herdr space with agents (`spaces()`, in that order) is one plot with a name chip (space name + cat count).
   Agents whose space is missing from `spaces()` (remote, for example) get a plot named after `space_name` (`gardenSpaces`).
-  A space with no agents is an empty plot with a sign and "빈 자리 · 고양이 없음".
+  Spaces with no agents are omitted from the plots and toolbar count. If no agents remain, the garden shows an invitation to start one.
 - **Ground** (`GROUND_H`): a tiled dirt path with props (bicycle, mailbox, pond, watering can, potted plant).
   The decorative wandering cats live here.
 

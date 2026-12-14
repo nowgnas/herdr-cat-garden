@@ -90,7 +90,7 @@ test("0마리·스페이스 없음: 정원 배경과 안내만, 산책 고양이
   assert.equal(byIdPrefix(tree, "board-filter-bar").length, 0, "칸반은 그리지 않음");
   assert.equal(cats(tree).length, 0);
   assert.equal(byIdPrefix(tree, "garden-plot-").length, 0);
-  assert.ok(texts(tree).some(s => s.includes("스페이스가 없어요")));
+  assert.ok(texts(tree).some(s => s.includes("아직 고양이가 없어요")));
   const ws = byIdPrefix(tree, "wander-");
   assert.ok(ws.length >= 1, "배경 고양이");
   for (const w of ws) {
@@ -102,12 +102,28 @@ test("0마리·스페이스 없음: 정원 배경과 안내만, 산책 고양이
   assert.ok(byIdPrefix(tree, "garden-cloud-").length >= 1, "구름");
 });
 
-test("스페이스는 있는데 에이전트 0: 이름표 달린 빈 칸들", () => {
+test("스페이스는 있어도 에이전트 0이면 빈 칸 대신 안내만 표시", () => {
   env([], ["s1", "s2"]);
   const tree = mount().render();
+  assert.equal(byIdPrefix(tree, "garden-plot-").length, 0);
+  assert.equal(cats(tree).length, 0);
+  assert.equal(byIdPrefix(tree, "garden-empty").length, 1);
+  assert.ok(texts(tree).some(s => s.includes("스페이스 0곳")));
+});
+
+test("고양이의 등장과 퇴장에 따라 스페이스 칸과 표시 수 갱신", () => {
+  env(mkAgents([["idle", "s2"]]), ["s1", "s2"]);
+  const m = mount();
+  let tree = m.render();
+  assert.deepEqual(byIdPrefix(tree, "garden-plot-").map(p => p.props.id), ["garden-plot-s2"]);
+  assert.ok(texts(tree).some(s => s.includes("스페이스 1곳")));
+  globalThis.__herdr.agents = mkAgents([["idle", "s1"], ["working", "s2"]]);
+  tree = m.render();
   assert.deepEqual(byIdPrefix(tree, "garden-plot-").map(p => p.props.id), ["garden-plot-s1", "garden-plot-s2"]);
-  assert.ok(texts(plot(tree, "s1")).includes("name-s1"));
-  assert.ok(texts(plot(tree, "s2")).some(s => s.includes("빈 자리")));
+  assert.ok(texts(tree).some(s => s.includes("스페이스 2곳")));
+  globalThis.__herdr.agents = [];
+  tree = m.render();
+  assert.equal(byIdPrefix(tree, "garden-plot-").length, 0);
   assert.equal(cats(tree).length, 0);
 });
 
@@ -130,13 +146,13 @@ test("여러 스페이스·여러 세션: 칸마다 스페이스 이름, 터미�
   assert.equal(cats(tree).length, 7);
   noOverlap(cats(tree));
   for (const a of list) assert.ok(inPlot(tree, a.address.slice(1) && a.address, a.space), `${a.address} → ${a.space}`);
-  for (const k of ["a", "b", "c", "d"]) assert.ok(texts(byIdPrefix(tree, `garden-chip-${k}`)[0]).includes(`name-${k}`), `이름표 ${k}`);
-  assert.ok(texts(plot(tree, "d")).some(s => s.includes("빈 자리")), "에이전트 없는 스페이스");
+  for (const k of ["a", "b", "c"]) assert.ok(texts(byIdPrefix(tree, `garden-chip-${k}`)[0]).includes(`name-${k}`), `이름표 ${k}`);
+  assert.equal(plot(tree, "d"), undefined, "에이전트 없는 스페이스는 숨김");
   assert.ok(texts(cat(tree, "t2")).includes("작업 중 · 단계 미지정"));
   assert.deepEqual(byIdPrefix(tree, "garden-bubble-").map(b => b.props.id).sort(), ["garden-bubble-t3", "garden-bubble-t7"]);
   assert.ok(texts(byIdPrefix(tree, "garden-bubble-t3")[0]).includes("! 승인 대기"));
   assert.equal(byIdPrefix(tree, "garden-error-").length, 0, "에러 신호가 없으면 에러 표시도 없음");
-  for (const k of ["a", "b", "c", "d"]) assert.equal(plot(tree, k).props.border_color, "#2f6b2c", "칸 테두리도 평소 색");
+  for (const k of ["a", "b", "c"]) assert.equal(plot(tree, k).props.border_color, "#2f6b2c", "칸 테두리도 평소 색");
   // 쉼터(대기·완료)는 칸 왼쪽, 잔디밭(작업 중·승인 대기)은 오른쪽
   const mid = k => box(plot(tree, k)).x + box(plot(tree, k)).w / 2;
   assert.ok(box(cat(tree, "t1")).x < mid("a") && box(cat(tree, "t2")).x > mid("a"));

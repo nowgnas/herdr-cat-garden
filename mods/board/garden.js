@@ -81,10 +81,11 @@ export function statusText(entry) {
 
 // ---- 스페이스 → 정원 칸 ----
 
-// spaces() 순서대로 정원 칸을 만들고, spaces()에 없는 스페이스의 에이전트가 있으면(예: 원격) 그 이름으로 뒤에 붙입니다.
+// 고양이가 있는 스페이스만 spaces() 순서대로 칸을 만들고, 목록에 없는 스페이스(예: 원격)는 뒤에 붙입니다.
 // 돌려주는 값: [{key: 스페이스 id, name}]
 export function gardenSpaces(spaces, agents) {
-  const out = (spaces ?? []).map(s => ({ key: s.id, name: s.name }));
+  const occupied = new Set((agents ?? []).map(a => a.space ?? null));
+  const out = (spaces ?? []).filter(s => occupied.has(s.id)).map(s => ({ key: s.id, name: s.name }));
   const seen = new Set(out.map(s => s.key));
   for (const a of agents ?? []) {
     const key = a.space ?? null;
