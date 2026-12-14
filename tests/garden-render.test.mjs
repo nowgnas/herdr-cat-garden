@@ -148,7 +148,7 @@ test("여러 스페이스·여러 세션: 칸마다 스페이스 이름, 터미�
   for (const a of list) assert.ok(inPlot(tree, a.address.slice(1) && a.address, a.space), `${a.address} → ${a.space}`);
   for (const k of ["a", "b", "c"]) assert.ok(texts(byIdPrefix(tree, `garden-chip-${k}`)[0]).includes(`name-${k}`), `이름표 ${k}`);
   assert.equal(plot(tree, "d"), undefined, "에이전트 없는 스페이스는 숨김");
-  assert.ok(texts(cat(tree, "t2")).includes("작업 중 · 단계 미지정"));
+  assert.ok(texts(cat(tree, "t2")).includes("작업 중"));
   assert.deepEqual(byIdPrefix(tree, "garden-bubble-").map(b => b.props.id).sort(), ["garden-bubble-t3", "garden-bubble-t7"]);
   assert.ok(texts(byIdPrefix(tree, "garden-bubble-t3")[0]).includes("! 승인 대기"));
   assert.equal(byIdPrefix(tree, "garden-error-").length, 0, "에러 신호가 없으면 에러 표시도 없음");
@@ -403,7 +403,7 @@ test("EN: 말풍선·토글·상태 문구가 영어로", () => {
   const m = mount(), tree = m.render();
   assert.ok(texts(tree).includes("! Needs approval"));
   assert.ok(texts(tree).includes("Cat garden"));
-  assert.ok(texts(tree).includes("Working · phase unknown"));
+  assert.ok(texts(tree).includes("Working"));
 });
 
 test("EN: 작은 칸(compact·mini)에서는 칸 폭에 맞는 짧은 말풍선 '! Approval'", () => {

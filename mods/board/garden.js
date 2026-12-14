@@ -9,7 +9,7 @@
 import { AGENT_COATS, CELL } from "./cat-sprites.js";
 
 // 확인된 작업 단계. agents()에는 아직 단계 정보가 없으므로 지금은 항상 null이지만, 에이전트 정보에
-// phase: "design"|"implement"|"review"|"test"가 생기면 상태 문구에 그대로 씁니다(추측은 하지 않음).
+// phase: "design"|"implement"|"review"|"test"만 저장하며 화면의 상태 문구에는 표시하지 않습니다.
 export const PHASES = ["design", "implement", "review", "test"];
 
 // ---- 상태 저장소: {id, status, phase|null, progress?, space} ----
@@ -65,13 +65,11 @@ export function progressOf(entry) {
   if (entry?.status === "done") return 100;
   return null;
 }
-// 상태 문구 [ko, en] — 단계가 없으면 "작업 중 · 단계 미지정"처럼 모른다고 그대로 씁니다.
-const PHASE_WORD = { design: ["설계", "Design"], implement: ["구현", "Implement"], review: ["리뷰", "Review"], test: ["테스트", "Test"] };
+// 상태 문구 [ko, en] — 작업 단계 없이 현재 상태만 표시합니다.
 export function statusText(entry) {
-  const phase = PHASE_WORD[entry?.phase];
   switch (entry?.status) {
-    case "working": return phase ? [`작업 중 · ${phase[0]}`, `Working · ${phase[1]}`] : ["작업 중 · 단계 미지정", "Working · phase unknown"];
-    case "blocked": return phase ? [`승인 대기 · ${phase[0]}`, `Needs approval · ${phase[1]}`] : ["승인 대기 · 단계 미지정", "Needs approval · phase unknown"];
+    case "working": return ["작업 중", "Working"];
+    case "blocked": return ["승인 대기", "Needs approval"];
     case "done": return ["완료", "Done"];
     case "idle": return ["대기 · 쉬는 중", "Idle · resting"];
     case "error": return ["에러", "Error"];

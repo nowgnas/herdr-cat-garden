@@ -32,15 +32,14 @@ other cats.
 | --- | --- | --- | --- |
 | `idle` | rest | sleep (curled, on a cushion) | floating "z Z" |
 | `done` | rest | happy | small flag, full bar |
-| `working` | lawn | walk (2 frames), paces a little | '작업 중 · 단계 미지정', shimmer bar |
+| `working` | lawn | walk (2 frames), paces a little | '작업 중', shimmer bar |
 | `blocked` | lawn | alert | '! 승인 대기' bubble |
 | `error` | lawn | alert | red 에러 chip, red plot border; only on a real `status === "error"` (none today) |
 | other | lawn | sit | '상태 모름' |
 
 Store entry: `{id, status, phase|null, progress?, space}` (`space` is the extra
-field that picks the plot). `agents()` has no phase, so `phase` stays `null` and
-the text says 단계 미지정. A future confirmed `phase: "design"|"implement"|"review"|"test"`
-only changes the status text (for example, '작업 중 · 구현'). It is never guessed and never used for layout.
+field that picks the plot). Phase values are retained in the store but are not displayed.
+Status labels and tooltips show only the current status, such as 작업 중 or 승인 대기.
 
 ## What the runtime offers (checked against herdr-app 0.1.18)
 

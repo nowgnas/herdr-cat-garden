@@ -64,10 +64,10 @@ test("상태 → 자리·자세: 확인된 신호만, 단계는 추측하지 않
   for (const s of ["working", "blocked", "error", "mystery"]) assert.equal(sideOf({ status: s }), "lawn");
   assert.deepEqual(["idle", "done", "blocked", "working", "error", "mystery"].map(s => poseOf({ status: s })),
     ["sleep", "happy", "alert", "walk", "alert", "sit"]);
-  assert.deepEqual(statusText({ status: "working", phase: null }), ["작업 중 · 단계 미지정", "Working · phase unknown"]);
-  assert.deepEqual(statusText({ status: "blocked", phase: null }), ["승인 대기 · 단계 미지정", "Needs approval · phase unknown"]);
-  // 나중에 확인된 phase가 오면 문구에만 씁니다(자리를 추측해서 바꾸지 않음)
-  for (const phase of PHASES) assert.ok(!statusText({ status: "working", phase })[0].includes("미지정"));
+  assert.deepEqual(statusText({ status: "working", phase: null }), ["작업 중", "Working"]);
+  assert.deepEqual(statusText({ status: "blocked", phase: null }), ["승인 대기", "Needs approval"]);
+  // 확인된 phase가 와도 상태 문구는 단계 없이 표시합니다.
+  for (const phase of PHASES) assert.deepEqual(statusText({ status: "working", phase }), ["작업 중", "Working"]);
   assert.equal(sideOf({ status: "working", phase: "review" }), "lawn");
   assert.ok(needsApproval({ status: "blocked" }) && !needsApproval({ status: "working" }));
   assert.ok(!hasError({ status: "blocked" }), "승인 대기는 에러가 아님");
