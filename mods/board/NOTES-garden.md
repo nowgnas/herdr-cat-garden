@@ -32,15 +32,14 @@ other cats.
 | --- | --- | --- | --- |
 | `idle` | rest | sleep (curled, on a cushion) | floating "z Z" |
 | `done` | rest | happy | small flag, full bar |
-| `working` | lawn | walk (2 frames), paces a little | '작업 중 · 단계 미지정', shimmer bar |
+| `working` | lawn | walk (2 frames), paces a little | '작업 중', shimmer bar |
 | `blocked` | lawn | alert | '! 승인 대기' bubble |
 | `error` | lawn | alert | red 에러 chip, red plot border; only on a real `status === "error"` (none today) |
 | other | lawn | sit | '상태 모름' |
 
 Store entry: `{id, status, phase|null, progress?, space}` (`space` is the extra
-field that picks the plot). `agents()` has no phase, so `phase` stays `null` and
-the text says 단계 미지정. A future confirmed `phase: "design"|"implement"|"review"|"test"`
-only changes the status text (for example, '작업 중 · 구현'). It is never guessed and never used for layout.
+field that picks the plot). Phase values are retained in the store but are not displayed.
+Status labels and tooltips show only the current status, such as 작업 중 or 승인 대기.
 
 ## What the runtime offers (checked against herdr-app 0.1.18)
 
@@ -77,7 +76,7 @@ compact/mini use the shorter '! Approval').
 `layoutPlots` first tries one row of equal-width plots at full size. If that
 fails, it steps the most crowded plot down a tier at a time and widens it, giving the
 leftover width to the others (empty plots keep ≥ `MIN_PLOT_W` = 104px). After that it tries 2, 3, …
-rows of plots. At the default board-cards size (field ≈258px tall, 1000–1200px
+rows of plots. At the default board-cards size (field ≈298px tall, 1000–1200px
 wide), up to 40 agents fit, even when they are all in one space, and so does a
 crowded space of ~10 next to five others.
 
@@ -90,3 +89,9 @@ the full '! 승인 대기' chip, and uses no timers. The reasons are:
 - `crowded`: no combination of tiers, widths and rows fits (for example, 30 spaces).
 
 The list header says which reason applies.
+
+## Japanese garden scenery
+
+The sky includes snow-capped Mount Fuji and sakura trees. The bottom stone path carries a torii gate, stone lantern, pond, red bridge, and bamboo, with the walking cats staying in the free stretches. All art remains original generated pixel SVG; agent interactions stay the same. Sage greens and warm stone colors apply to the plot backgrounds.
+
+The 80px sky strip above the cats contains small machiya houses, Japanese shop signs, pagodas, office towers, apartments, and Fuji. Buildings are clipped to this strip. Opaque pale green plots keep the cats clear. The default panel height increases from 290px to 330px so the cat area retains its space.

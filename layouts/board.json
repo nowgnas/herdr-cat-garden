@@ -91,7 +91,7 @@
               "id": "board-cards",
               "type": "block",
               "size": {
-                "px": 290
+                "px": 330
               },
               "border": {
                 "width": 1,

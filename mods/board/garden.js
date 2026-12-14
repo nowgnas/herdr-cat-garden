@@ -9,7 +9,7 @@
 import { AGENT_COATS, CELL } from "./cat-sprites.js";
 
 // 확인된 작업 단계. agents()에는 아직 단계 정보가 없으므로 지금은 항상 null이지만, 에이전트 정보에
-// phase: "design"|"implement"|"review"|"test"가 생기면 상태 문구에 그대로 씁니다(추측은 하지 않음).
+// phase: "design"|"implement"|"review"|"test"만 저장하며 화면의 상태 문구에는 표시하지 않습니다.
 export const PHASES = ["design", "implement", "review", "test"];
 
 // ---- 상태 저장소: {id, status, phase|null, progress?, space} ----
@@ -65,13 +65,11 @@ export function progressOf(entry) {
   if (entry?.status === "done") return 100;
   return null;
 }
-// 상태 문구 [ko, en] — 단계가 없으면 "작업 중 · 단계 미지정"처럼 모른다고 그대로 씁니다.
-const PHASE_WORD = { design: ["설계", "Design"], implement: ["구현", "Implement"], review: ["리뷰", "Review"], test: ["테스트", "Test"] };
+// 상태 문구 [ko, en] — 작업 단계 없이 현재 상태만 표시합니다.
 export function statusText(entry) {
-  const phase = PHASE_WORD[entry?.phase];
   switch (entry?.status) {
-    case "working": return phase ? [`작업 중 · ${phase[0]}`, `Working · ${phase[1]}`] : ["작업 중 · 단계 미지정", "Working · phase unknown"];
-    case "blocked": return phase ? [`승인 대기 · ${phase[0]}`, `Needs approval · ${phase[1]}`] : ["승인 대기 · 단계 미지정", "Needs approval · phase unknown"];
+    case "working": return ["작업 중", "Working"];
+    case "blocked": return ["승인 대기", "Needs approval"];
     case "done": return ["완료", "Done"];
     case "idle": return ["대기 · 쉬는 중", "Idle · resting"];
     case "error": return ["에러", "Error"];
@@ -112,9 +110,9 @@ export function groupBySpace(store, spaceList) {
 
 // ---- 배치 ----
 //
-// 정원 필드(board-cards 블록에서 툴바를 뺀 영역) 위에서 아래로: 하늘(SKY_H, 해·구름·언덕·나무·울타리) →
+// 정원 필드(board-cards 블록에서 툴바를 뺀 영역) 위에서 아래로: 거리 배경(SKY_H, 일본 주택·상점·도심 건물·후지산·울타리) →
 // 잔디(정원 칸들) → 땅(GROUND_H, 흙길·소품·산책 고양이). 정원 칸은 잔디 영역 안에만 놓입니다.
-export const SKY_H = 40, GROUND_H = 30, PAD = 6, GAP = 6, LAWN_TOP = 4, LAWN_BOTTOM = 2;
+export const SKY_H = 80, GROUND_H = 30, PAD = 6, GAP = 6, LAWN_TOP = 4, LAWN_BOTTOM = 2;
 export const PLOT_HEADER = 20, SLOT_INSET = 4, SLOT_BOTTOM = 4;
 // 에이전트가 이보다 많으면 정원 대신 간단한 목록(움직임 없음, 앞쪽 COMPACT_MAX_ROWS줄만)으로 보여 줍니다.
 export const GARDEN_MAX_CATS = 40, COMPACT_MAX_ROWS = 100;
@@ -321,8 +319,8 @@ export const currentPose = (cat, now) => (isWalking(cat, now) ? "walk" : poseOf(
 
 // ---- 배경 장면 ----
 //
-// 하늘: 해(왼쪽), 구름 셋(천천히 좌우로 떠다님 — 네이티브 loop), 먼 언덕, 나무 둘, 흰 울타리, 울타리 앞 덤불 둘.
-// 땅: 흙길 타일, 소품(자전거·우체통·연못·물뿌리개·화분), 그 사이 빈 길을 산책 고양이가 왕복합니다.
+// 하늘: 해(왼쪽), 구름 셋(천천히 좌우로 떠다님 — 네이티브 loop), 먼 언덕·후지산, 벚꽃나무 둘, 대나무색 울타리, 울타리 앞 덤불 둘.
+// 땅: 흙길 타일, 소품(도리이·석등·연못·붉은 다리·대나무), 그 사이 빈 길을 산책 고양이가 왕복합니다.
 // 산책 고양이는 땅 줄에만 있어 정원 칸(에이전트 고양이)과 겹치지 않습니다.
 export function skyLayout(width) {
   return {
@@ -339,11 +337,11 @@ export function skyLayout(width) {
 
 // 소품 이름과 표시 크기(prop 픽셀 × 2)는 garden-sprites.js의 PROPS를 따릅니다. 여기서는 자리(x)만.
 export const GROUND_PROPS = [
-  { name: "bicycle", at: 0, dx: 10 },
-  { name: "mailbox", at: 0.27 },
+  { name: "torii", at: 0, dx: 10 },
+  { name: "lantern", at: 0.27 },
   { name: "pond", at: 0.47 },
-  { name: "can", at: 0.68 },
-  { name: "pot", at: 1, dx: -34 },
+  { name: "bridge", at: 0.68 },
+  { name: "bamboo", at: 1, dx: -34 },
 ];
 export const WANDERERS = 3, WANDER_SPEED = 22, WANDER_SIZE = CELL * 0.75; // px/s, 산책 고양이 표시 크기
 // propW(name) → 소품 표시 폭. 소품 사이 빈 구간마다 한 마리씩, 긴 구간부터 n마리까지 왕복 길.
