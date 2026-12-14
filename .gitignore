@@ -81,4 +81,4 @@ __pycache__/
 # 갤러리 썸네일 자동 갱신 GitHub Actions
 !.github/
 !.github/workflows/
-!.github/workflows/**
+!.github/workflows/gallery-thumbnail.yml
