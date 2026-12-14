@@ -1,0 +1,201 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: "Press Start 2P"; src: url("PressStart2P.ttf") format("truetype"); }
+@font-face { font-family: "VT323"; src: url("VT323-Regular.ttf") format("truetype"); }
+* { box-sizing: border-box; margin: 0; padding: 0; font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0, "dlig" 0; }
+html, body { width: 1600px; height: 1000px; overflow: hidden; }
+.stage { position: relative; width: 1600px; height: 1000px; overflow: hidden; background: #a9defc; font-family: "VT323", sans-serif; }
+img.px { image-rendering: pixelated; }
+
+.hills { position: absolute; left: 0; top: 455px; width: 420px; height: 84px; background: url("sp_hills.png") repeat-x left bottom; background-size: 384px 84px; image-rendering: pixelated; }
+.fence { position: absolute; left: 0; top: 530px; width: 1600px; height: 72px; background: url("sp_fence.png") repeat-x; background-size: 216px 72px; image-rendering: pixelated; }
+.lawn { position: absolute; left: 0; top: 592px; width: 1600px; height: 408px; background: #78cc52; }
+.lawn2 { position: absolute; left: 0; top: 592px; width: 1600px; height: 16px; background: #97de68; }
+.ground { position: absolute; left: 0; bottom: 0; width: 1600px; height: 56px; background: url("sp_ground.png") repeat-x; background-size: 128px 56px; image-rendering: pixelated; z-index: 1; }
+
+.sun { position: absolute; left: 268px; top: 22px; width: 98px; }
+.cloud1 { position: absolute; left: 24px; top: 318px; width: 150px; }
+.cloud2 { position: absolute; left: 250px; top: 360px; width: 100px; }
+.tree { position: absolute; left: 8px; top: 455px; width: 112px; z-index: 2; }
+.bush { position: absolute; left: 108px; top: 545px; width: 110px; z-index: 2; }
+.bike { position: absolute; left: 16px; top: 690px; width: 132px; z-index: 2; }
+.mail { position: absolute; left: 230px; top: 650px; width: 72px; z-index: 2; }
+.can { position: absolute; left: 160px; top: 700px; width: 70px; z-index: 2; }
+.flowers { position: absolute; left: 300px; top: 710px; width: 36px; z-index: 2; }
+
+.titleblock { position: absolute; left: 22px; top: 22px; width: 330px; z-index: 6; }
+.sub { font-family: "VT323", sans-serif; font-size: 32px; color: #1b4d68; margin: 0 0 8px 4px; letter-spacing: 1px; }
+h1 { font-family: "Press Start 2P", monospace; font-weight: 400; font-size: 50px; line-height: 1.16; color: #fffef8;
+  text-shadow: 4px 4px 0 #173016, 5px 5px 0 #173016; }
+.tag { margin: 14px 0 0 4px; font-family: "VT323", sans-serif; font-size: 36px; line-height: 1.02; color: #14384c; width: 320px; }
+
+.hero {
+  position: absolute; left: 408px; top: 56px; width: 1180px; height: 742px;
+  transform: rotate(-0.6deg);
+  transform-origin: 50% 40%;
+  z-index: 3;
+  background: #15202b;
+  border: 7px solid #1e2c3a;
+  border-radius: 12px;
+  box-shadow: 10px 16px 0 rgba(16, 32, 24, 0.28);
+  overflow: hidden;
+}
+.hero img { width: 100%; height: 100%; display: block; }
+
+.bubble {
+  position: absolute; z-index: 8;
+  background: #fffaf1;
+  color: #1a281f;
+  border: 3px solid #243428;
+  padding: 8px 12px 9px;
+  font-size: 22px;
+  line-height: 1.12;
+  font-weight: 650;
+  box-shadow: 4px 4px 0 rgba(24, 40, 28, 0.28);
+}
+.bubble .detail { display: block; font-weight: 500; font-size: 20px; color: #2c4634; margin-top: 2px; }
+svg.lines { position: absolute; inset: 0; width: 1600px; height: 1000px; z-index: 7; pointer-events: none; }
+.dot { fill: #243428; }
+
+.strip {
+  position: absolute; left: 16px; right: auto; bottom: 10px; height: 192px; width: max-content;
+  z-index: 9;
+  background: #f7f1e4;
+  border: 6px solid #3c2c1e;
+  box-shadow: 0 6px 0 #d7c7a6 inset, 8px 8px 0 rgba(28, 22, 14, 0.25);
+  display: flex; align-items: center; gap: 16px;
+  padding: 8px 16px 8px 24px;
+}
+.strip .copy { width: auto; flex: none; padding-right: 8px; }
+.strip h2 { font-family: "VT323", sans-serif; font-weight: 700; font-size: 46px; line-height: 0.92; color: #2b2118; }
+.strip .ides { margin-top: 10px; font-size: 24px; font-weight: 600; color: #35503a; }
+.shots { display: flex; align-items: center; justify-content: flex-start; gap: 18px; flex: none; }
+.shots img { height: 160px; width: auto; display: block; border: 3px solid #243140; background: #121820; }
+.arrow { font-family: "Press Start 2P", monospace; font-size: 36px; color: #3c2c1e; line-height: 1; }
+.bush2 { position: absolute; left: 1112px; top: 890px; width: 110px; z-index: 2; }
+.tree2 { position: absolute; left: 1168px; top: 815px; width: 100px; z-index: 2; }
+.flowers2 { position: absolute; left: 1232px; top: 945px; width: 32px; z-index: 2; }
+.inset { position: absolute; left: 1276px; top: 806px; width: 312px; z-index: 9; background: #f7f1e4; border: 6px solid #3c2c1e;
+  box-shadow: 8px 8px 0 rgba(28, 22, 14, 0.25); }
+.inset .crop { width: 300px; height: 150px; overflow: hidden; position: relative; background: #eef1f6; }
+.inset .crop img { position: absolute; left: 0; top: 0; width: 800px; height: 500px; left: -320px; display: block; }
+.inset .cap { font-size: 24px; font-weight: 700; color: #2b2118; text-align: center; line-height: 1; padding: 5px 0 1px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <img class="px sun" src="sp_sun.png" alt="">
+  <img class="px cloud1" src="sp_cloud.png" alt="">
+  <img class="px cloud2" src="sp_cloudS.png" alt="">
+  <div class="hills"></div>
+  <div class="fence"></div>
+  <div class="lawn"></div>
+  <div class="lawn2"></div>
+  <img class="px tree" src="sp_tree.png" alt="">
+  <img class="px bush" src="sp_bush.png" alt="">
+  <img class="px bike" src="sp_bicycle.png" alt="">
+  <img class="px mail" src="sp_mailbox.png" alt="">
+  <img class="px can" src="sp_can.png" alt="">
+  <img class="px flowers" src="sp_flowerR.png" alt="">
+  <img class="px bush2" src="sp_bush.png" alt="">
+  <img class="px tree2" src="sp_tree.png" alt="">
+  <img class="px flowers2" src="sp_flowerR.png" alt="">
+
+  <div class="titleblock">
+    <div class="sub">a Herdr layout</div>
+    <h1>Cat<br>Garden</h1>
+    <div class="tag">Your coding agents, as cats in a garden.</div>
+  </div>
+
+  <div class="hero"><img id="hero-img" alt="Cat garden"></div>
+
+  <svg class="lines" id="lines" viewBox="0 0 1600 1000"></svg>
+
+  <!-- data-to: 화면(hero_en.png, 1600x1000) 좌표 "x,y;x,y" → 스크립트가 기울어진 hero 위의 실제 위치로 변환해 연결선을 그린다. -->
+  <div class="bubble" id="b-picker" data-from="r" data-to="150,92" style="left: 16px; top: 316px; width: 336px;">⌘P picker &amp; Find in Path</div>
+  <div class="bubble" id="b-kanban" data-from="r" data-to="337,68" style="left: 16px; top: 392px; width: 336px;">Kanban view with filters</div>
+  <div class="bubble" id="b-status" data-from="r" data-to="300,222" style="left: 16px; top: 470px; width: 356px;">Cats show agent status<span class="detail">idle · working · done · needs you</span></div>
+  <div class="bubble" id="b-skills" data-from="r" data-to="130,772" style="left: 16px; top: 650px; width: 330px;">Skills &amp; usage stats</div>
+
+  <div class="bubble" id="b-theme" data-from="b" data-to="1090,34" style="left: 1090px; top: 6px; width: 290px;">Dark · Light · System themes</div>
+  <div class="bubble" id="b-review" data-from="r" data-to="1219,15;1219,163;1219,313" style="left: 1044px; top: 548px; width: 250px;">Code review panels<span class="detail">changed files,<br>file tree,<br>recent commits</span></div>
+  <div class="bubble" id="b-history" data-from="r" data-to="1217,751" style="left: 1044px; top: 690px; width: 250px;">Task history &amp;<br>per-panel toggles</div>
+
+  <div class="strip">
+    <div class="copy">
+      <h2>New worktree<br>→ Open in IDE</h2>
+      <div class="ides">IntelliJ IDEA · Rider · Cursor · VS Code</div>
+    </div>
+    <div class="shots">
+      <img src="session_en.png" alt="Where should the session open?">
+      <div class="arrow">→</div>
+      <img src="ide_menu_en.png" alt="IDE menu">
+    </div>
+  </div>
+
+  <div class="inset">
+    <div class="crop"><img id="light-img" alt="Light theme"></div>
+    <div class="cap">Light theme</div>
+  </div>
+</div>
+<script>
+// hero_en.png / hero_light.png 경로는 ?hero=<file URL>&light=<file URL> 로 받는다(render-preview.mjs 가 인코딩해 넘김).
+// 쿼리가 없으면 같은 폴더의 hero_en.png / hero_light.png 를 쓴다.
+// 준비가 끝나면 <html data-ready="ok"> (실패하면 "fail: 사유") 를 달아 렌더 스크립트가 검증하게 한다.
+(async function () {
+  const q = new URLSearchParams(location.search);
+  const HERO = q.get("hero") || "hero_en.png";
+  const LIGHT = q.get("light") || "hero_light.png";
+  const SCALE = 0.73, BORDER = 6, ANGLE = -0.6 * Math.PI / 180;
+  const load = (img, src) => new Promise((ok, no) => {
+    img.onload = () => ok(img);
+    img.onerror = () => no(new Error("이미지 로드 실패: " + img.id));
+    img.src = src;
+  });
+  try {
+    await Promise.all([
+      load(document.getElementById("hero-img"), HERO),
+      load(document.getElementById("light-img"), LIGHT),
+      document.fonts.load('22px "VT323"'), document.fonts.load('700 22px "VT323"'),
+      document.fonts.load('50px "Press Start 2P"'),
+    ]);
+    await document.fonts.ready;
+    for (const f of ['22px "VT323"', '50px "Press Start 2P"']) {
+      if (!document.fonts.check(f)) throw new Error("폰트 미적용: " + f);
+    }
+    // 화면(1600x1000) 좌표 → 기울어진 hero 위의 캔버스 좌표
+    const hero = document.querySelector(".hero");
+    const ox = hero.offsetWidth / 2, oy = hero.offsetHeight * 0.4;
+    const map = (sx, sy) => {
+      const x = BORDER + sx * SCALE - ox, y = BORDER + sy * SCALE - oy;
+      return [hero.offsetLeft + ox + x * Math.cos(ANGLE) - y * Math.sin(ANGLE),
+              hero.offsetTop + oy + x * Math.sin(ANGLE) + y * Math.cos(ANGLE)];
+    };
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.getElementById("lines");
+    const add = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); };
+    document.querySelectorAll(".bubble[data-to]").forEach((b, i, all) => {
+      const r = { l: b.offsetLeft, t: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight };
+      const targets = b.dataset.to.split(";").map((t) => t.split(",").map(Number));
+      targets.forEach((t, k) => {
+        const [tx, ty] = map(t[0], t[1]);
+        let fx, fy;
+        const spread = targets.length > 1 ? (k - (targets.length - 1) / 2) * 0.28 : 0; // 여러 선은 변을 따라 퍼뜨림
+        if (b.dataset.from === "r") { fx = r.l + r.w; fy = r.t + r.h * (0.5 + spread); }
+        else { fx = r.l + r.w * 0.5; fy = r.t + r.h; }
+        add("line", { x1: fx, y1: fy, x2: tx, y2: ty, stroke: "#f7f3e8", "stroke-width": 4, "stroke-linecap": "round" });
+        add("line", { x1: fx, y1: fy, x2: tx, y2: ty, stroke: "#243428", "stroke-width": 1.8, "stroke-linecap": "round" });
+        add("circle", { cx: tx, cy: ty, r: 5, fill: "#243428", stroke: "#f7f3e8", "stroke-width": 2 });
+      });
+    });
+    document.documentElement.dataset.ready = "ok";
+  } catch (e) {
+    document.documentElement.dataset.ready = "fail: " + e.message;
+  }
+})();
+</script>
+</body>
+</html>
