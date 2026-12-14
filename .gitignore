@@ -43,6 +43,9 @@
 !mods/board-common/
 !mods/board-common/**
 
+!mods/board-history/
+!mods/board-history/**
+
 # board-common → 각 모드 _common/ 복사 스크립트
 !scripts/
 !scripts/**

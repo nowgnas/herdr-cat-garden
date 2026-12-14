@@ -1,3 +1,4 @@
+import { RIGHT_PANELS, panelOpen, panelCommands } from "./right-panels.js";
 import { labelIndex } from "./labels.js";
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex, Scrollbar, InputState, Input } from "gpui-base";
@@ -134,7 +135,18 @@ export default class Board extends View {
     if (role === "header") {
       this.watchAppearance(cx);
     }
-    if (role === "sidebar") {
+    if (role === "right-rail") {
+      cx.spawn(async () => {
+        for (;;) {
+          const command = await nextCommand();
+          const panel = RIGHT_PANELS.find(p => command === `panel-${p.id.slice(6)}`);
+          if (!panel) continue;
+          for (const [name, args] of panelCommands(layout(), panel.id)) run(name, args);
+          const pane = focused()?.pane;
+          if (pane) run("pane.focus", { pane });
+        }
+      });
+    } else if (role === "sidebar") {
       cx.spawn(async () => {
         for (;;) {
           const command = await nextCommand();
@@ -387,6 +399,23 @@ export default class Board extends View {
   }
   render(cx) {
     const role = props()?.role;
+    if (role === "right-rail") {
+      const root = layout(), t = theme();
+      return v_flex().size_full().py(8).px(3).gap(6).bg(t.chrome).border_l(1).border_color(t.border)
+        .children(RIGHT_PANELS.map(panel => {
+          const open = panelOpen(root, panel.id);
+          return v_flex().id(`rail-${panel.id}`).w_full().h(54).flex_none().gap(4).items_center().justify_center()
+            .rounded(5).cursor_pointer().bg(open ? t.selected : t.chrome).text_color(open ? t.accent : t.muted)
+            .hover(el => el.bg(t.hover)).tooltip(tr(`${panel.ko} ${open ? "닫기" : "열기"}`, `${open ? "Hide" : "Show"} ${panel.en}`))
+            .on_click(() => {
+              for (const [command, args] of panelCommands(layout(), panel.id)) run(command, args);
+              const pane = focused()?.pane;
+              if (pane) run("pane.focus", { pane });
+            })
+            .child(div().text_size(19).child(panel.mark))
+            .child(div().text_size(9).child(tr(panel.ko, panel.en)));
+        }));
+    }
     if (role === "sidebar") return this.sidebar();
     if (role === "path-tabs") return this.pathTabs();
     const list = agents(), allSpaces = spaces();
@@ -405,11 +434,6 @@ export default class Board extends View {
           .on_click(() => openOverlay({ mod: "board-ide-menu", kind: "popup", width: 190, height: 4 * 32 + 8,
             props: { folder: active ? spacePath(active) : null, machine: active?.machine ?? null } }))
           .child(tr("IDE로 열기", "Open in IDE")))
-        .child(div().id("board-files-toggle").px(7).py(4).rounded(4).cursor_pointer()
-          .bg(findNode(layout(), "board-files-column")?.hidden ? colors().bg : theme().selected)
-          .text_size(10.5).text_color(colors().ink).hover(s => s.bg(theme().hover))
-          .tooltip(tr("파일 사이드바 열기 / 접기 (⌘⇧B)", "Show / hide the files sidebar (⌘⇧B)"))
-          .on_click(() => run("layout.toggle", { id: "board-files-column" })).child("Files"))
         .child(h_flex().id("board-theme-toggle").flex_none().rounded(4).overflow_hidden().border(1).border_color(colors().line)
           .tooltip(tr("테마 전환 (시스템 / 다크 / 라이트)", "Switch theme (System / Dark / Light)"))
           .children(THEME_MODES.map(([mode, labelOf]) => div().id(`board-theme-${mode}`).px(5).py(4).cursor_pointer().text_size(9)

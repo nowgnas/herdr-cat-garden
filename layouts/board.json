@@ -204,6 +204,7 @@
     {
       "id": "board-files-column",
       "type": "column",
+      "hidden": true,
       "size": {
         "px": 320
       },
@@ -223,63 +224,78 @@
           "id": "board-changes",
           "type": "block",
           "size": {
-            "px": 160
+            "weight": 1
           },
           "min": 26,
-          "max": 400,
           "content": {
             "mod": "board-changes"
-          }
+          },
+          "hidden": true
         },
         {
           "id": "board-files",
           "type": "block",
-          "min": 120,
+          "min": 90,
           "content": {
             "mod": "board-files"
+          },
+          "hidden": true,
+          "size": {
+            "weight": 1
           }
         },
         {
-          "id": "board-bottom-panels",
-          "type": "column",
+          "id": "board-timeline",
+          "type": "block",
           "size": {
-            "px": 340
+            "weight": 1
           },
-          "min": 70,
-          "max": 760,
-          "resizable": true,
-          "divider": {
-            "width": 1,
-            "color": "border"
+          "min": 26,
+          "content": {
+            "mod": "board-timeline"
           },
-          "children": [
-            {
-              "id": "board-timeline",
-              "type": "block",
-              "size": {
-                "weight": 170
-              },
-              "min": 26,
-              "max": 400,
-              "content": {
-                "mod": "board-timeline"
-              }
-            },
-            {
-              "id": "board-todo",
-              "type": "block",
-              "size": {
-                "weight": 170
-              },
-              "min": 26,
-              "max": 400,
-              "content": {
-                "mod": "board-todo"
-              }
-            }
-          ]
+          "hidden": true
+        },
+        {
+          "id": "board-todo",
+          "type": "block",
+          "size": {
+            "weight": 1
+          },
+          "min": 26,
+          "content": {
+            "mod": "board-todo"
+          },
+          "hidden": true
+        },
+        {
+          "id": "board-history",
+          "type": "block",
+          "content": {
+            "mod": "board-history"
+          },
+          "hidden": true,
+          "size": {
+            "weight": 1
+          },
+          "min": 90
         }
       ]
+    },
+    {
+      "id": "board-right-rail",
+      "type": "block",
+      "size": {
+        "px": 62
+      },
+      "min": 62,
+      "max": 62,
+      "content": {
+        "mod": "board",
+        "props": {
+          "role": "right-rail"
+        }
+      }
     }
   ],
   "traffic_lights": [

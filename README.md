@@ -51,11 +51,11 @@ A custom **"board"** layout and companion mods for [Herdr](https://herdr.dev) �
 
 ![The board layout: spaces and usage/cost on the left, kanban cards, path tabs, live terminal and src/auth.js diff in the center, and changed files, file tree, recent commits, and today's todo on the right](docs/screenshots/board.png)
 
-Spaces and skill/cost sit on the left; the header, agent area (`고양이 정원` or `칸반`), path tabs, live terminal, and optional diff/file preview take the center; changed files, the file tree, recent commits, and today's todo sit on the right (toggled via `Files` or `⌘⇧B`). Screenshots use a demo workspace (`demo-app` / `docs-site`).
+Spaces and skill/cost sit on the left; the header, agent area (`고양이 정원` or `칸반`), path tabs, live terminal, and optional diff/file preview take the center; changed files, the file tree, recent commits, and today's todo sit on the right (each panel starts closed and opens independently from the fixed button rail at the far right). Screenshots use a demo workspace (`demo-app` / `docs-site`).
 
 ```
 ┌─ Left sidebar ────┬──────────────────── Center workspace ────────────────────┬─ Files column ──┐
-│ Spaces & tabs     │ Header: space / Agent board · IDE · Files · Theme · KO   │ Changed files   │
+│ Spaces & tabs     │ Header: space / Agent board · IDE · Theme · KO   │ Changed files   │
 │                   ├──────────────────────────────────────────────────────────┤                 │
 │ Skills · harness  │ Cat garden (default) / Kanban + filter bar               │ File tree       │
 │ usage + cost      ├──────────────────────────────────────────────────────────┤                 │
@@ -139,7 +139,7 @@ Add these bindings to your own `keys.json` under `"layout:board"` (not tracked h
 
 - **Cat garden**: click any cat to focus its terminal; use **고양이 정원 / 칸반** in the toolbar to switch views, and **움직임 켬/끔** on the right to turn animation on or off.
 - **Kanban & filters**: search by tab/space/program/address or toggle status and branch chips; click a card to focus its terminal.
-- **Keyboard shortcuts**: `⌘P` opens the space/tab/session picker (`↑`/`↓`, `Enter`, `ctrl+d` to close a tab); `⌘⇧F` opens Find in Path; `⌘⇧O` opens Go to File; `⌘D` grid-splits panes in the active tab; `⌘⇧B` toggles the right-hand Files column; `⌘1`–`⌘9` switch matching path tabs.
+- **Keyboard shortcuts**: `⌘P` opens the space/tab/session picker (`↑`/`↓`, `Enter`, `ctrl+d` to close a tab); `⌘⇧F` opens Find in Path; `⌘⇧O` opens Go to File; `⌘D` grid-splits panes in the active tab; `⌘⇧B` toggles the Files panel; `⌘1`–`⌘9` switch matching path tabs.
 - **Workspace & review**: click a row in **변경된 파일**, **Files**, or an expanded **최근 커밋** item to open `board-preview` (`전체 파일 보기` / `Diff 보기`, `Shift`+wheel to scroll wide diffs sideways). Use header **IDE로 열기**, the theme toggle (**시스템 / 다크 / 라이트**, **Auto / Dark / Light** in English), and **KO | EN**, sidebar `+` to add a space or session/worktree, right-click spaces/tabs for context actions, and Todo's `📁` button to choose a markdown folder.
 
 ## Layout and mods
@@ -185,3 +185,13 @@ Only this layout, theme, and `mods/board*` are tracked here — Herdr's own ship
   - `node scripts/build-cat-sheet.mjs` regenerates `mods/board/cats.svg` and `mods/board/garden.svg`.
   - Tests use only Node built-ins and Python's standard library: `node --test tests/*.test.mjs` and `python3 -m unittest discover -s tests`.
 - **Art & credits**: All pixel art (`mods/board/cats.svg`, `mods/board/garden.svg`, `mods/board/preview.svg`) was drawn originally for this repo with no third-party assets; see [mods/board/ASSETS.md](mods/board/ASSETS.md).
+
+### Right panel buttons and task history
+
+The fixed rail on the far right has **변경 파일 / Files / 최근 커밋 / Todo / 작업 이력** buttons. Each button opens or closes only its own panel. Multiple panels can stay open; closing the last panel returns the width to the terminal and leaves the rail visible. Panel widths and chosen panels are remembered by Herdr.
+
+**작업 이력** reads saved local Claude/Codex conversation logs for the selected terminal's exact working path. Expand a request to see its recorded final answer and resume its session. “최종 답변 있음” means a final response was saved, not that the work was verified successful. Recent records are bounded (20 sessions per agent, up to 200 requests per session, up to 50 displayed requests); older messages can be viewed by resuming a session. Remote history is not supported. Hidden history panels stop polling; open panels refresh every 30 seconds or via **새로고침**.
+
+The tracked key file includes Herdr's standard macOS app, clipboard, and terminal navigation bindings alongside the board shortcuts. Cmd+Z and text selection inside a CLI prompt still depend on the terminal program's editing support.
+
+Task history keeps recent snapshots for up to eight paths so reopening does not wait for a new process. Fresh snapshots are reused for 30 seconds; **새로고침** forces a refresh. Parsed session caches live in `~/.cache/herdr-agent-board/history-v1/` and invalidate on log identity, size, or modification time changes. Cache errors fall back to reading the source logs. The panel initially renders 12 requests, with **작업 더 보기** for the next 12.
