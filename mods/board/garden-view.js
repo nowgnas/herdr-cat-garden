@@ -177,8 +177,8 @@ export class GardenView {
       out.push(animate ? el.loop("left", { from: c.x, to: c.x + c.drift, period: c.period, easing: "ease-in-out" }) : el);
     }
     out.push(this.town(width));
-    for (const x of [8, width - propW("tree") - 8]) out.push(at(prop("tree"), x, SKY_H - propH("tree") - 6));
     for (let x = 0; x < width; x += propW("fence")) out.push(at(prop("fence"), x, SKY_H - propH("fence")));
+    for (const x of [8, width - propW("tree") - 8]) out.push(at(prop("tree"), x, SKY_H - propH("tree") - 1));
     for (const x of s.bushes) out.push(at(prop("bush"), x, SKY_H - propH("bush")));
     return out;
   }
@@ -188,14 +188,32 @@ export class GardenView {
     const base = SKY_H - 9;
     const out = at(div().id("garden-town"), 0, 0).w(width).h(SKY_H).overflow_hidden();
     out.child(at(prop("fuji", 3).id("garden-mountain-backdrop"), Math.round(width * 0.5 - PROPS.fuji.w * 1.5), 3));
-    const buildings = ["machiya", "office", "shop", "apartment", "pagoda", "office", "apartment", "shop"];
-    for (let i = 0, x = 48; x < width - 30; i++, x += 64) {
-      const name = buildings[i % buildings.length], scale = name === "pagoda" ? 1 : 1.1;
+    // 랜드마크는 각 한 번만, 화면 폭이 좁으면 함께 축소해 겹치지 않게 배치합니다.
+    const landmarkScale = Math.min(1, width / 700);
+    const landmarks = [
+      { name: "kaminarimon", at: 0.16, scale: 1 },
+      { name: "skytree", at: 0.36, scale: 0.95 },
+      { name: "osakaCastle", at: 0.57, scale: 1 },
+      { name: "tokyoTower", at: 0.79, scale: 0.98 },
+    ].map(l => {
+      const scale = l.scale * landmarkScale, w = PROPS[l.name].w * scale;
+      return { ...l, scale, w, x: Math.round(width * l.at - w / 2) };
+    });
+    const buildings = ["machiya", "office", "house", "shop", "pagoda", "apartment", "house", "office", "shop", "midrise", "machiya", "apartment"];
+    const gaps = [16, 29, 14, 26, 21, 33, 16, 24, 28, 15, 30, 20];
+    for (let i = 0, x = 40; x < width - 35; i++) {
+      const name = buildings[i % buildings.length];
+      const scale = [1, 1.1, 0.9, 1.05, 0.95, 1.1, 1, 0.95, 1.1, 1.05, 0.9, 1][i % buildings.length];
+      const buildingW = PROPS[name].w * scale;
+      for (const l of landmarks) if (x < l.x + l.w + 12 && x + buildingW > l.x - 12) x = l.x + l.w + 12;
+      if (x + buildingW > width - 35) break;
       out.child(at(prop(name, scale).id(`garden-building-${name}-${i}`), x, base - PROPS[name].h * scale));
       if (name === "shop") out.child(at(div(), x + 10 * scale, base - 14 * scale)
         .w(26 * scale).h(5 * scale).flex().items_center().justify_center().text_size(5).text_color("#fff5e9")
         .child(["喫茶", "和菓子", "そば"][i % 3]));
+      x += buildingW + gaps[i % gaps.length];
     }
+    for (const l of landmarks) out.child(at(prop(l.name, l.scale).id(`garden-landmark-${l.name}`), l.x, base - PROPS[l.name].h * l.scale));
     out.child(at(div(), 0, base).w(width).h(3).bg("#c5b9a6"));
     return out;
   }
