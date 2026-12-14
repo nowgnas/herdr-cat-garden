@@ -1,0 +1,266 @@
+# Herdr 갤러리 썸네일(preview.png) 자동 갱신.
+#
+# 배경: herdr.dev 갤러리는 `herdr-layout` 토픽의 공개 레포를 약 30분마다 수집하고, 기본 브랜치 head 가
+#       바뀌면 다시 읽어 preview.png 를 가져간다. 공식 API/웹훅/레지스트리 PR 은 없으므로,
+#       이 워크플로는 "썸네일에 영향을 주는 입력이 main 에 머지되면 preview.png 를 최신으로 main 에 반영"만 한다.
+#
+# 동작:
+#   두 job 으로 나눠 쓰기 권한을 최소화한다.
+#   - build   (contents: read, 토큰 없음): 해시 확인 → 설치 → 빌드 → 결과(preview.png, SOURCE_HASH)를 artifact 로 업로드.
+#                                         빌드 중 실행되는 스크립트는 쓰기 토큰을 볼 수 없다.
+#   - publish (contents/pull-requests: write): main 의 push/workflow_dispatch 이고 build 결과에 변경이 있을 때만.
+#                                         레포 스크립트는 실행하지 않고 artifact 의 두 파일만 복사해 git/gh 로 봇 PR 을 만들고 merge commit 으로 머지.
+#   - push(main)       : 입력 해시가 docs/thumbnail/SOURCE_HASH 와 다르면 build → publish.
+#   - workflow_dispatch: 같은 동작. force=true 면 해시가 같아도 다시 만든다. main 이 아닌 ref 에서 돌리면 build 까지만(드라이런).
+#   - pull_request     : 드라이런. build 만 한다(PR·커밋 없음).
+#
+# 필수 저장소 설정(비밀값은 쓰지 않고 GITHUB_TOKEN 만 사용):
+#   Settings → Actions → General → Workflow permissions 에서
+#   "Allow GitHub Actions to create and approve pull requests" 를 켜야 GITHUB_TOKEN 으로 PR 을 만들 수 있다.
+#   main 에 보호 규칙(필수 리뷰·상태 검사)이 있으면 즉시 머지가 막힐 수 있다. 그때는 --auto 로 재시도해
+#   조건이 충족되면 머지되도록 하고, 그 사실을 summary 에 남긴다.
+#
+# 무한 루프 방지(겹겹이):
+#   (1) GITHUB_TOKEN 으로 한 push/머지는 다른 워크플로(이 워크플로 포함)를 다시 트리거하지 않는다.
+#   (2) 아래 paths 에 preview.png 를 넣지 않았고 docs/thumbnail/SOURCE_HASH 는 명시적으로 제외했다.
+#       (docs/thumbnail/** 와 워크플로 파일은 해시 입력이기도 하므로 paths 와 일관된다.)
+#   (3) 입력 해시가 SOURCE_HASH 와 같으면 빌드 없이 건너뛴다.
+#   (4) github.actor 가 github-actions[bot] 이면 job 자체를 건너뛴다.
+#   (build/publish 모두 같은 조건을 가진다.)
+
+name: gallery-thumbnail
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "layouts/**"
+      - "themes/**"
+      - "keys.json"
+      - "mods/**"
+      - "scripts/thumbnail/**"
+      - "docs/thumbnail/**"
+      - "!docs/thumbnail/SOURCE_HASH"
+      - ".github/workflows/gallery-thumbnail.yml"
+  pull_request:
+    paths:
+      - "scripts/thumbnail/**"
+      - "docs/thumbnail/**"
+      - "!docs/thumbnail/SOURCE_HASH"
+      - ".github/workflows/gallery-thumbnail.yml"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "입력 해시가 같아도 다시 만든다"
+        type: boolean
+        default: false
+
+# 같은 ref 의 실행이 겹치지 않게 줄 세운다(진행 중인 실행은 취소하지 않는다).
+concurrency:
+  group: gallery-thumbnail-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # 빌드 job 은 읽기 전용이다. GH_TOKEN 도 설정하지 않는다.
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+      dry: ${{ steps.hash.outputs.dry }}
+      current: ${{ steps.hash.outputs.current }}
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      REF_NAME: ${{ github.ref_name }}
+      FORCE_INPUT: ${{ inputs.force }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 입력 해시 확인
+        id: hash
+        run: |
+          current="$(scripts/thumbnail/source-hash.sh)"
+          recorded="$(cat docs/thumbnail/SOURCE_HASH 2>/dev/null || true)"
+          # 드라이런(PR, main 이 아닌 ref)은 렌더 검증이 목적이므로 해시와 무관하게 항상 빌드한다.
+          dry=false
+          if [ "$EVENT_NAME" = "pull_request" ] || [ "$REF_NAME" != "main" ]; then dry=true; fi
+          skip=false
+          if [ "$dry" = false ] && [ "$FORCE_INPUT" != "true" ] && [ "$current" = "$recorded" ]; then skip=true; fi
+          {
+            echo "current=$current"
+            echo "dry=$dry"
+            echo "skip=$skip"
+          } >> "$GITHUB_OUTPUT"
+          if [ "$skip" = true ]; then
+            echo "### 갤러리 썸네일" >> "$GITHUB_STEP_SUMMARY"
+            echo "No thumbnail inputs changed (해시 \`$current\`). 빌드를 건너뜁니다." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: 의존 패키지 설치
+        if: steps.hash.outputs.skip != 'true'
+        run: |
+          sudo apt-get update
+          # Xvfb 가상 디스플레이, 창 크기 보정(xdotool), GPU 없는 러너용 소프트웨어 렌더링(mesa vulkan/lavapipe)
+          sudo apt-get install -y xvfb xdotool python3 git fonts-dejavu-core \
+            libxkbcommon-x11-0 libxcb-xkb1 libxcb-xinput0 libx11-xcb1 \
+            libvulkan1 mesa-vulkan-drivers libgl1-mesa-dri
+
+      - name: Herdr 설치
+        if: steps.hash.outputs.skip != 'true'
+        run: |
+          curl -fsSL https://releases.herdr.dev/app/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: 썸네일 빌드
+        if: steps.hash.outputs.skip != 'true'
+        env:
+          CI: "true"
+        run: scripts/thumbnail/build.sh --out-dir "$RUNNER_TEMP/herdr-thumbnail-work"
+
+      - name: 변경 확인
+        id: diff
+        if: steps.hash.outputs.skip != 'true'
+        run: |
+          # 처음 만들어지는 SOURCE_HASH(추적 전)도 잡도록 diff 대신 status 로 본다.
+          if [ -z "$(git status --porcelain -- preview.png docs/thumbnail/SOURCE_HASH)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### 갤러리 썸네일"
+              echo "빌드는 성공했지만 preview.png / SOURCE_HASH 에 변경이 없습니다. 종료합니다."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 드라이런 안내
+        if: steps.hash.outputs.skip != 'true' && steps.hash.outputs.dry == 'true'
+        run: |
+          {
+            echo "### 갤러리 썸네일 (드라이런)"
+            echo "PR·커밋 없이 빌드만 했습니다. 결과 preview.png 는 artifact \`preview\` 에 있습니다."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # publish job 이 받아 갈 결과물. preview.png 와 SOURCE_HASH 두 파일만 담는다.
+      - name: 결과 artifact 업로드
+        if: steps.hash.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: |
+            preview.png
+            docs/thumbnail/SOURCE_HASH
+          if-no-files-found: error
+
+      # 실패 원인 확인용 원본 캡처(성공·실패와 무관하게 올린다).
+      - name: 캡처 원본 artifact 업로드
+        if: always() && steps.hash.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hero-captures
+          path: |
+            ${{ runner.temp }}/herdr-thumbnail-work/herdr-thumbnail-build/hero_en.png
+            ${{ runner.temp }}/herdr-thumbnail-work/herdr-thumbnail-build/hero_light.png
+          if-no-files-found: ignore
+
+  publish:
+    needs: build
+    if: >-
+      github.actor != 'github-actions[bot]'
+      && needs.build.outputs.changed == 'true'
+      && needs.build.outputs.dry != 'true'
+      && github.ref == 'refs/heads/main'
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO_FULL: ${{ github.repository }}
+    steps:
+      # 이 job 은 레포 스크립트를 실행하지 않는다. git/gh 와 파일 복사만 한다.
+      - uses: actions/checkout@v4
+
+      - name: build 결과 내려받기
+        uses: actions/download-artifact@v4
+        with:
+          name: preview
+          path: ${{ runner.temp }}/preview-artifact
+
+      - name: 봇 PR 생성 후 머지
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/preview-artifact
+        run: |
+          short="${GITHUB_SHA::7}"
+          branch="bot/gallery-thumbnail-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+          # 같은 head 브랜치의 열린 PR 이 이미 있으면 새로 만들지 않고 재사용한다.
+          pr="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+
+          if [ -z "$pr" ]; then
+            # 같은 이름의 원격 브랜치가 남아 있으면 덮어쓰지(force) 않고 다른 이름을 쓴다.
+            if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+              branch="${branch}-${RANDOM}"
+            fi
+
+            # artifact 에서 두 파일만 복사한다.
+            install -m 644 "$ARTIFACT_DIR/preview.png" preview.png
+            install -m 644 "$ARTIFACT_DIR/docs/thumbnail/SOURCE_HASH" docs/thumbnail/SOURCE_HASH
+
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git switch -c "$branch"
+            git add preview.png docs/thumbnail/SOURCE_HASH
+            git commit -m "갤러리 썸네일 자동 갱신 ($short)"
+            git push origin "$branch"
+
+            cat > "$RUNNER_TEMP/pr-body.md" <<EOF
+          ## 갤러리 썸네일 자동 갱신
+
+          - 원인 커밋: ${GITHUB_SHA} (실행: https://github.com/${REPO_FULL}/actions/runs/${GITHUB_RUN_ID})
+          - 변경 파일: \`preview.png\`, \`docs/thumbnail/SOURCE_HASH\`
+          - 썸네일에 영향을 주는 입력(layouts · themes · keys.json · mods · scripts/thumbnail · docs/thumbnail · 워크플로)이 바뀌어 실제 Herdr 화면을 다시 캡처해 합성했습니다.
+
+          이 PR 은 GitHub Actions 가 자동 생성했습니다. 직접 수정하지 마세요.
+          EOF
+
+            pr_url="$(gh pr create --base main --head "$branch" \
+              --title "갤러리 썸네일 자동 갱신 ($short)" --body-file "$RUNNER_TEMP/pr-body.md")"
+            pr="${pr_url##*/}"
+          fi
+
+          # squash/rebase 는 쓰지 않고 merge commit 으로 머지한다. 즉시 머지가 막히면 --auto 로 재시도한다.
+          merge_ok=true
+          if ! gh pr merge "$pr" --merge --delete-branch; then
+            gh pr merge "$pr" --merge --delete-branch --auto || merge_ok=false
+          fi
+
+          # 명령 성공이 곧 머지 완료는 아니다(auto-merge 예약, merge queue). 실제 상태를 조회해 기록한다.
+          state="$(gh pr view "$pr" --json state --jq '.state')"
+          merge_sha="$(gh pr view "$pr" --json mergeCommit --jq '.mergeCommit.oid // empty')"
+          auto="$(gh pr view "$pr" --json autoMergeRequest --jq '.autoMergeRequest.mergeMethod // empty')"
+          pr_link="https://github.com/${REPO_FULL}/pull/${pr}"
+          {
+            echo "### 갤러리 썸네일"
+            if [ "$state" = "MERGED" ]; then
+              echo "PR [#${pr}](${pr_link}) 을 머지했습니다. 머지 커밋: \`${merge_sha}\`"
+              echo ""
+              echo "herdr.dev 갤러리는 약 30분 안에 main 의 새 head 를 읽어 갱신합니다."
+            elif [ -n "$auto" ]; then
+              echo "PR [#${pr}](${pr_link}) 에 auto-merge 를 예약했습니다(상태: ${state}). 보호 규칙·필수 검사가 충족되면 머지됩니다."
+              echo "GITHUB_TOKEN 으로 만든 PR 은 필수 검사가 자동 실행되지 않을 수 있으니, 오래 대기하면 PR 을 열어 검사를 실행하거나 직접 머지하세요."
+            else
+              echo "PR [#${pr}](${pr_link}) 이 머지되지 않았습니다(상태: ${state})."
+              echo "수동 조치: PR 을 열어 막힌 사유(보호 규칙, 필수 검사, 충돌)를 해결한 뒤 merge commit 으로 머지하세요."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$state" != "MERGED" ] && [ -z "$auto" ]; then
+            echo "::error::PR #${pr} 을 머지하지 못했습니다(merge_ok=${merge_ok}, state=${state})"
+            exit 1
+          fi
