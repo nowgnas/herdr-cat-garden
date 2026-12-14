@@ -86,17 +86,18 @@ test("applyAgents: 바뀐/추가/삭제 id를 알려 주고 같은 항목은 그
   assert.deepEqual(applyAgents(store, [agent("b", "done", "s2")]), { changed: [], added: [], removed: ["a"] });
 });
 
-test("gardenSpaces·groupBySpace: 스페이스마다 칸, 터미널마다 고양이, 에이전트 없는 스페이스는 빈 칸", () => {
+test("gardenSpaces·groupBySpace: 고양이 있는 스페이스만 칸, 원래 순서와 원격 스페이스 유지", () => {
   const list = [agent("t1", "idle", "s1"), agent("t2", "working", "s2"), agent("t3", "done", "s2"), agent("t4", "blocked", "remote")];
   const sp = gardenSpaces(spacesOf("s1", "s2", "s3"), list);
-  assert.deepEqual(sp.map(s => s.key), ["s1", "s2", "s3", "remote"], "spaces() 순서, 목록에 없는 스페이스는 뒤에");
-  assert.equal(sp[3].name, "remote");
+  assert.deepEqual(sp.map(s => s.key), ["s1", "s2", "remote"], "빈 스페이스 제외, spaces() 순서, 목록에 없는 스페이스는 뒤에");
+  assert.equal(sp[2].name, "remote");
   const store = createStore();
   applyAgents(store, list);
   const groups = groupBySpace(store, sp);
   assert.deepEqual(groups.map(g => [g.key, g.rest.map(e => e.id), g.lawn.map(e => e.id)]),
-    [["s1", ["t1"], []], ["s2", ["t3"], ["t2"]], ["s3", [], []], ["remote", [], ["t4"]]]);
+    [["s1", ["t1"], []], ["s2", ["t3"], ["t2"]], ["remote", [], ["t4"]]]);
   assert.deepEqual(gardenSpaces([], []), []);
+  assert.deepEqual(gardenSpaces(spacesOf("s1", "s2"), []), []);
 });
 
 test("0·1·10마리, 여러 스페이스: 고양이는 자기 칸 안, 겹치지 않음", () => {
@@ -160,17 +161,18 @@ test("승인 대기 → 놀람 자세는 잔디밭 그대로(같은 칸 안), �
 
 test("칸 배치: 다 들어가면 같은 폭(칸이 움직이지 않음), 붐비는 칸만 넓히고 작은 고양이로", () => {
   const sp = spacesOf("a", "b", "c", "d");
-  let ctx = setup([agent("t1", "idle", "a"), agent("t2", "working", "b")], sp);
+  const others = [agent("b1", "blocked", "b"), agent("c1", "idle", "c"), agent("d1", "done", "d")];
+  let ctx = setup([agent("t1", "idle", "a"), ...others], sp);
   const widths = ctx.g.plots.map(p => Math.round(p.w));
   assert.ok(widths.every(w => w === widths[0]), "같은 폭");
   assert.ok(ctx.g.plots.every(p => p.tier === "full"));
   // 스페이스 a에 10마리(쉼터 5 + 잔디밭 5)
   const crowded = [...Array(10)].map((_, i) => agent(`a${i}`, i % 2 ? "working" : "idle", "a"));
-  ctx = setup([...crowded, agent("b1", "blocked", "b")], sp);
+  ctx = setup([...crowded, ...others], sp);
   const [a, b] = ctx.g.plots;
   assert.ok(a.w > b.w + 100, `붐비는 칸이 넓어짐 (${Math.round(a.w)} vs ${Math.round(b.w)})`);
   assert.ok(ctx.g.plots.every(p => p.w >= MIN_PLOT_W));
-  assert.equal(assertGardenOk([...crowded, agent("b1", "blocked", "b")], sp, DEFAULT), null);
+  assert.equal(assertGardenOk([...crowded, ...others], sp, DEFAULT), null);
 });
 
 test("기본 크기(1000×258·1200×258): 한 스페이스 10·40마리, 6스페이스 중 하나에 10마리도 정원", () => {
