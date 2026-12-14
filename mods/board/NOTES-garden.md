@@ -94,4 +94,4 @@ The list header says which reason applies.
 
 The sky includes snow-capped Mount Fuji and sakura trees. The bottom stone path carries a torii gate, stone lantern, pond, red bridge, and bamboo, with the walking cats staying in the free stretches. All art remains original generated pixel SVG; agent interactions stay the same. Sage greens and warm stone colors apply to the plot backgrounds.
 
-The 80px sky strip above the cats contains small machiya houses, Japanese shop signs, pagodas, office towers, apartments, and Fuji. Buildings are clipped to this strip. Opaque pale green plots keep the cats clear. The default panel height increases from 290px to 330px so the cat area retains its space.
+The 80px sky strip above the cats contains small machiya houses, Japanese shop signs, pagodas, office towers, apartments, Tokyo Tower, Tokyo Skytree, Kaminarimon, Osaka Castle, and Fuji. Buildings are clipped to this strip. Opaque pale green plots keep the cats clear. The default panel height increases from 290px to 330px so the cat area retains its space.

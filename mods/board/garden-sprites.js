@@ -79,20 +79,24 @@ const HILLS = [
   "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
   "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
 ];
+// 벚꽃 아래로 가지와 긴 줄기를 드러내 작은 크기에서도 나무로 보이게 한다.
 const TREE = [
-  "....oooooo....",
-  "..ooeeEEEkoo..",
-  ".oeeEEEEEEkko.",
-  "oeeEEEEEEEEEko",
-  "oeEEEEwEEEEkko",
-  "oEEEEEEEEwEkko",
-  "oEEwEEEEEEEkko",
-  ".okEEEEEEEkko.",
-  "..ookkkkkkoo..",
-  "....ooTtoo....",
+  "....ooo..oo...",
+  "..ooeEEooEkoo.",
+  ".oeEEwEEEEEkko",
+  "oeEEEEEEwEEEko",
+  "oEEwEEEEEEEEko",
+  ".okEEEwEEEkko.",
+  "..ookkTkkkoo..",
+  "....oTTTto....",
+  "...ooTtTtoo...",
+  "....oTTTto....",
+  ".....oTto.....",
+  ".....oTto.....",
   ".....oTto.....",
   ".....oTto.....",
   "....ooTtoo....",
+  "...ooTTTtoo...",
 ];
 const BUSH = [
   "...oooo..ooo....",
@@ -384,8 +388,65 @@ const APARTMENT = architecture(32, 42, r => {
   r(1, 40, 30, 2, "S");
 });
 
+// 붉고 흰 철골과 전망대가 있는 도쿄 타워.
+const TOKYO_TOWER = architecture(31, 68, r => {
+  r(15, 0, 1, 10, "M"); r(14, 7, 3, 8, "r");
+  for (let y = 14; y < 66; y++) {
+    const half = Math.max(2, Math.floor((y - 8) / 5));
+    const color = y < 26 || (y >= 35 && y < 45) || y >= 53 ? "r" : "w";
+    r(15 - half, y, 2, 1, color); r(14 + half, y, 2, 1, color);
+    if (y % 6 === 0) r(15 - half, y, half * 2, 1, color);
+    const cross = Math.floor((y % 12 < 6 ? y % 6 : 5 - y % 6) * Math.max(0, half - 2) / 5);
+    r(15 - cross, y, 1, 1, color); r(15 + cross, y, 1, 1, color);
+  }
+  r(8, 25, 15, 3, "R"); r(9, 26, 13, 1, "w");
+  r(5, 44, 21, 4, "R"); r(6, 45, 19, 2, "w");
+  r(0, 66, 31, 2, "R");
+});
+const MIDRISE = architecture(29, 46, r => {
+  r(2, 5, 25, 40, "M"); r(3, 6, 23, 38, "s");
+  r(7, 2, 15, 3, "S");
+  for (let y = 9; y < 38; y += 7) {
+    r(5, y, 19, 4, "B"); r(6, y + 1, 17, 2, "b");
+    for (let x = 10; x < 23; x += 5) r(x, y, 1, 4, "M");
+  }
+  r(8, 39, 13, 5, "B"); r(1, 44, 27, 2, "S");
+});
+const HOUSE = architecture(31, 30, (r, roof, window) => {
+  r(3, 9, 25, 20, "T"); r(4, 10, 23, 17, "q");
+  roof(0, 1, 31, 9); window(6, 13, 9, 9); window(18, 12, 7, 15);
+  r(1, 28, 29, 2, "S");
+});
+
+// 도쿄 스카이트리, 아사쿠사 가미나리몬, 오사카성의 작은 픽셀 실루엣.
+const SKYTREE = architecture(21, 69, r => {
+  r(10, 0, 1, 11, "M"); r(9, 10, 3, 37, "S");
+  for (let y = 15; y < 68; y++) {
+    const half = Math.max(1, Math.floor((y - 10) / 8));
+    r(10 - half, y, 1, 1, "M"); r(10 + half, y, 1, 1, "M");
+    if (y % 6 === 0) r(10 - half, y, half * 2 + 1, 1, "s");
+  }
+  r(5, 20, 11, 3, "B"); r(6, 21, 9, 1, "c");
+  r(4, 37, 13, 4, "B"); r(5, 38, 11, 2, "c"); r(1, 67, 19, 2, "S");
+});
+const KAMINARIMON = architecture(54, 43, (r, roof) => {
+  r(5, 13, 44, 28, "R"); r(9, 15, 36, 25, "q");
+  r(11, 17, 8, 21, "R"); r(35, 17, 8, 21, "R");
+  r(21, 17, 12, 18, "R"); r(22, 19, 10, 14, "r");
+  r(25, 20, 4, 11, "o"); r(23, 33, 8, 2, "T");
+  roof(0, 2, 54, 11); r(3, 12, 48, 3, "R"); r(2, 41, 50, 2, "S");
+});
+const OSAKA_CASTLE = architecture(54, 58, (r, roof, window) => {
+  r(8, 44, 38, 11, "q"); roof(4, 37, 46, 8);
+  r(13, 30, 28, 8, "q"); roof(9, 23, 36, 8);
+  r(18, 16, 18, 8, "q"); roof(14, 9, 26, 8);
+  r(22, 3, 10, 7, "q"); roof(19, 0, 16, 5);
+  for (const [x, y] of [[23, 6], [21, 19], [28, 19], [17, 33], [24, 33], [31, 33], [13, 47], [21, 47], [29, 47], [37, 47]]) r(x, y, 3, 4, "B");
+  r(6, 54, 42, 2, "G"); r(2, 56, 50, 2, "S");
+});
+
 const ITEMS = [
-  ["office", OFFICE], ["apartment", APARTMENT], ["machiya", MACHIYA], ["shop", SHOP], ["pagoda", PAGODA],
+  ["skytree", SKYTREE], ["kaminarimon", KAMINARIMON], ["osakaCastle", OSAKA_CASTLE], ["tokyoTower", TOKYO_TOWER], ["midrise", MIDRISE], ["house", HOUSE], ["office", OFFICE], ["apartment", APARTMENT], ["machiya", MACHIYA], ["shop", SHOP], ["pagoda", PAGODA],
   ["fuji", FUJI], ["torii", TORII], ["lantern", LANTERN], ["bridge", BRIDGE], ["bamboo", BAMBOO],
   ["hills", HILLS], ["sun", SUN], ["cloud", CLOUD], ["cloudS", CLOUD_S], ["tree", TREE], ["bush", BUSH],
   ["fence", FENCE_TILE], ["ground", GROUND], ["bicycle", BICYCLE], ["can", WATERING_CAN], ["pot", POT_PLANT],
