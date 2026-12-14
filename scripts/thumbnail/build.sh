@@ -26,6 +26,25 @@ case "$REPO" in "$WORK"/*) echo "작업 경로가 레포를 포함하면 안 됩
 
 log() { printf '[build %s] %s\n' "$(date +%T)" "$*"; }
 
+# 빌드 전체 잠금: 산출물을 지우기 전에, 레포 밖 작업경로의 부모에 있는 lock 으로 동시 빌드를 막는다.
+# capture-hero.sh 는 다른 파일(/tmp/herdr-gallery-demo.lock, fd 9)을 쓰므로 서로 교착되지 않는다.
+# 잠금 fd(8)는 자식 프로세스(캡처가 띄우는 Xvfb·앱 등)가 상속해 빌드 종료 후에도 잠금을 쥐지 않도록 아래에서 8>&- 로 닫아 호출한다.
+BUILD_LOCK="$WORK.lock"
+BUILD_LOCK_KIND=""
+mkdir -p "$(dirname "$WORK")"
+if [ -L "$BUILD_LOCK" ]; then echo "빌드 잠금 파일이 심볼릭 링크입니다: $BUILD_LOCK" >&2; exit 1; fi
+if command -v flock >/dev/null; then
+  exec 8>>"$BUILD_LOCK"
+  flock -n 8 || { echo "다른 빌드가 실행 중입니다($BUILD_LOCK 잠금 사용 중). 아무것도 지우지 않고 종료합니다." >&2; exit 1; }
+  BUILD_LOCK_KIND=flock
+else
+  # flock 이 없으면 mkdir 의 원자성을 쓴다. 비정상 종료로 남은 잠금은 사람이 지워야 한다.
+  mkdir "$BUILD_LOCK.d" 2>/dev/null || { echo "다른 빌드가 실행 중이거나 이전 잠금이 남았습니다($BUILD_LOCK.d). 아무것도 지우지 않고 종료합니다." >&2; exit 1; }
+  BUILD_LOCK_KIND=mkdir
+fi
+release_build_lock() { [ "$BUILD_LOCK_KIND" = mkdir ] && rmdir "$BUILD_LOCK.d" 2>/dev/null || true; }
+trap release_build_lock EXIT
+
 # 사용자가 준 경로 자체는 지우지 않는다. 그 안의 전용 하위 디렉터리만 비우고 다시 만든다.
 OUT="$WORK/herdr-thumbnail-build"
 mkdir -p "$WORK"
@@ -36,17 +55,17 @@ mkdir -p "$OUT"
 HASH="$("$HERE/source-hash.sh")"
 
 log "dark 화면 캡처"
-"$HERE/capture-hero.sh" --theme dark --out "$OUT/hero_en.png"
+"$HERE/capture-hero.sh" --theme dark --out "$OUT/hero_en.png" 8>&-
 log "light 화면 캡처"
-"$HERE/capture-hero.sh" --theme light --out "$OUT/hero_light.png"
+"$HERE/capture-hero.sh" --theme light --out "$OUT/hero_light.png" 8>&-
 
 log "합성"
-node "$HERE/render-preview.mjs" --hero "$OUT/hero_en.png" --light "$OUT/hero_light.png" --out "$OUT/preview.png"
+node "$HERE/render-preview.mjs" --hero "$OUT/hero_en.png" --light "$OUT/hero_light.png" --out "$OUT/preview.png" 8>&-
 
 # 여기까지 성공했을 때만 레포 파일을 교체한다. 같은 디렉터리의 임시 파일을 만든 뒤 mv 해서 원자적으로 바꾼다.
 TMP_PREVIEW="$(mktemp "$REPO/.preview.XXXXXX")"
 TMP_HASH="$(mktemp "$REPO/docs/thumbnail/.SOURCE_HASH.XXXXXX")"
-trap 'rm -f "$TMP_PREVIEW" "$TMP_HASH"' EXIT
+trap 'rm -f "$TMP_PREVIEW" "$TMP_HASH"; release_build_lock' EXIT
 cp "$OUT/preview.png" "$TMP_PREVIEW"
 printf '%s\n' "$HASH" >"$TMP_HASH"
 chmod 644 "$TMP_PREVIEW" "$TMP_HASH"
