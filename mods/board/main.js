@@ -122,6 +122,7 @@ export default class Board extends View {
       this.filterBranches = new Set();
       // board-cards 블록의 기본 보기는 고양이 정원, 토글로 기존 칸반
       this.garden = new GardenView();
+      if (!checking()) this.garden.startWeather(cx);
     }
     if (role === "header") {
       this.appearance = null;
@@ -453,13 +454,13 @@ export default class Board extends View {
             .hover(s => s.bg(theme().hover)).on_click((_e, cx) => { setLang(l); cx.notify(); }).child(l.toUpperCase())))));
     if (role === "terminals") {
       const tab = active?.tabs.find(t => t.active), tabLabel = labelIndex(allSpaces, panes());
-      return h_flex().size_full().px(10).items_center().gap(6).bg(colors().white)
+      return h_flex().size_full().px(10).items_center().gap(6).bg(theme().chrome).border_b(1).border_color(theme().input)
         .child(dot(colors().violet, 6)).child(div().text_size(10.5).font_semibold().text_color(colors().ink).child("Live workspace"))
         .child(div().text_size(10).text_color(colors().muted).child(`${active?.name ?? ""} / ${tab ? tabLabel(tab.id) : ""}`));
     }
     if (role === "pane") {
       const p = panes().find(p => p.pane === props().pane);
-      return h_flex().size_full().px(9).items_center().gap(5).bg(theme().chrome).border_b(1).border_color(colors().line)
+      return h_flex().size_full().px(9).items_center().gap(5).bg(theme().chrome).border_b(1).border_color(theme().input)
         .child(icon(p?.program, 12)).child(div().text_size(10).text_color(colors().ink).child(p?.program?.name ?? "Terminal"))
         .child(div().flex_1()).child(dot(states().find(s => s.key === p?.status)?.color ?? colors().muted, 5))
         .when(Boolean(p && panes().filter(item => item.tab === p.tab).length > 1), el => el
@@ -472,7 +473,7 @@ export default class Board extends View {
     const orderKey = order.join("\n");
     if (orderKey !== this.agentOrder) { this.agentOrder = orderKey; setAgentOrder(order); }
     if (cardsView() === "garden") return this.garden.render(cx, list, tabLabel, allSpaces);
-    this.garden.stop();
+    this.garden.stop(false);
     const q = this.filterText.trim().toLowerCase();
     const filtered = list.filter(a => {
       if (!this.filterStatuses.has(a.status)) return false;

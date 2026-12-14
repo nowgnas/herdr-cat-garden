@@ -20,13 +20,14 @@
 //   herdr-app check 중에는 window()가 null이고 checking()이 true라 타이머를 만들지 않습니다.
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { theme, window, checking, shared, setShared, run, settings } from "herdr";
+import { theme, window, checking, shared, setShared, run, settings, exec } from "herdr";
 import { tr } from "./_common/i18n.js";
 import {
   createStore, applyAgents, createGarden, syncGarden, resizeGarden, settleGarden, settleDelay, gardenSpaces,
   currentPose, isWalking, progressOf, statusText, needsApproval, hasError, fallbackReason, skyLayout, groundLayout,
   TIERS, SKY_H, GROUND_H, PLOT_HEADER, GARDEN_MAX_CATS, COMPACT_MAX_ROWS, WALK_MS, SETTLE_SLACK_MS,
 } from "./garden.js";
+import { WEATHER_URL, WEATHER_INTERVAL, WEATHER_CACHE_KEY, parseWeather, weatherKind, daylight } from "./garden-weather.js";
 import { SPRITE, SHEET_PATH, SHEET_COLS, SHEET_ROWS, FRAME, wanderRow } from "./cat-sprites.js";
 import { GARDEN_SHEET_PATH, GARDEN_SHEET_W, GARDEN_SHEET_H, PROPS, PROP_SCALE } from "./garden-sprites.js";
 
@@ -92,9 +93,45 @@ export class GardenView {
     this.settle = null;     // 걷기 끝 → 도착 자세로 한 번 다시 그리는 타이머
     this.settleAt = 0;
     this.watch = null;      // 창 숨김 감시(데이터용 타이머)
+    this.weatherTimer = null;
+    this.weatherLoading = false;
+    this.weatherNext = 0;
+    this.weatherActive = false;
+    try { this.weather = JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY) || "null"); } catch (_) { this.weather = null; }
+    if (!this.weather || !Number.isInteger(this.weather.code) || !Number.isFinite(this.weather.temperature) || !Number.isFinite(this.weather.fetchedAt)) this.weather = null;
   }
 
-  stop() {
+  startWeather(cx) {
+    if (checking() || this.weatherActive) return;
+    this.weatherActive = true;
+    this.weatherNext = this.weather ? this.weather.fetchedAt + WEATHER_INTERVAL : 0;
+    this.weatherTimer = cx.timer.every(60000, tcx => {
+      if (window()?.visible === false || !this.weatherActive || cardsView() !== "garden") return;
+      this.refreshWeather(tcx);
+      tcx.notify(); // 서울 시각에 맞춰 하늘을 1분마다 갱신
+    });
+    this.refreshWeather(cx);
+  }
+
+  refreshWeather(cx) {
+    if (!this.weatherActive || cardsView() !== "garden" || this.weatherLoading || Date.now() < this.weatherNext) return;
+    this.weatherLoading = true;
+    this.weatherNext = Date.now() + WEATHER_INTERVAL;
+    cx.spawn(async tcx => {
+      try {
+        const result = await exec("curl", ["-fsS", "--max-time", "10", WEATHER_URL], { timeout: 12000 });
+        if (result.code !== 0) throw new Error("weather request failed");
+        const weather = parseWeather(JSON.parse(result.stdout));
+        if (!weather) throw new Error("invalid weather response");
+        this.weather = weather;
+        try { localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(weather)); } catch (_) {}
+      } catch (_) { /* 마지막 날씨를 유지하고 다음 주기에 다시 시도합니다. */ }
+      finally { this.weatherLoading = false; if (this.weatherActive) tcx.notify(); }
+    });
+  }
+
+  stop(stopWeather = true) {
+    if (stopWeather) { this.weatherActive = false; this.weatherTimer?.cancel(); this.weatherTimer = null; }
     this.settle?.cancel(); this.settle = null;
     this.watch?.cancel(); this.watch = null;
   }
@@ -157,6 +194,9 @@ export class GardenView {
         `${spaceCount} space${spaceCount === 1 ? "" : "s"} · ${count} cat${count === 1 ? "" : "s"} (terminals)`)))
       .child(div().flex_1().min_w(0).truncate().text_size(9).text_color(t.muted)
         .child(tr("잠 = 대기 · 걷기 = 작업 중 · 깃발 = 완료 · ! = 승인 대기", "asleep = idle · walking = working · flag = done · ! = needs approval")))
+      .child(div().flex_none().text_size(9).text_color(t.muted)
+        .tooltip(tr("서울 날씨 · Open-Meteo 제공", "Seoul weather · Open-Meteo"))
+        .child(this.weather ? `서울 ${Math.round(this.weather.temperature)}° · Open-Meteo` : "서울 · Open-Meteo"))
       .child(div().id("garden-motion").flex_none().px(6).py(2).rounded(4).cursor_pointer().text_size(10)
         .border(1).border_color(t.border).bg(motion ? t.surface : t.raised).text_color(motion ? t.foreground : t.muted)
         .hover(s => s.bg(t.hover)).tooltip(tr("고양이 움직임 켜기/끄기", "Turn cat animation on/off"))
@@ -167,16 +207,34 @@ export class GardenView {
   // ---- 배경: 하늘 · 땅 ----
   sky(width, animate) {
     const out = [], s = skyLayout(width);
-    out.push(at(div(), 0, 0).w(width).h(SKY_H).bg(C.sky));
-    out.push(at(div(), 0, 0).w(width).h(12).bg(C.skyTop));
+    const time = daylight(Date.now(), this.weather), kind = weatherKind(this.weather?.code ?? 0);
+    const colors = { morning: ["#e2c5b8", "#efdbce"], day: [C.skyTop, C.sky], evening: ["#cd9e9d", "#f0c9b0"], night: ["#26364f", "#52647d"] }[time.phase];
+    out.push(at(div(), 0, 0).w(width).h(SKY_H).bg(colors[1]));
+    out.push(at(div(), 0, 0).w(width).h(12).bg(colors[0]));
     for (let x = 0; x < width; x += propW("hills")) out.push(at(prop("hills"), x, SKY_H - 28));
     out.push(at(prop("fuji").id("garden-fuji"), Math.max(0, Math.round(width * 0.48 - propW("fuji") / 2)), SKY_H - propH("fuji") - 1));
-    out.push(at(prop("sun"), s.sun.x, s.sun.y));
+    const celestialX = Math.round(14 + time.progress * Math.max(0, width * 0.28 - 28));
+    if (time.phase === "night") {
+      out.push(at(div().id("garden-moon"), 18, 5).size(16).rounded_full().bg("#f7edcb"));
+      for (let i = 0; i < 12; i++) out.push(at(div(), Math.round((i + 0.3) * width / 12), 4 + (i * 11 % 30)).size(i % 3 === 0 ? 2 : 1).bg("#fff5d9"));
+    } else out.push(at(prop("sun").id("garden-sun"), celestialX, s.sun.y));
     for (const [i, c] of s.clouds.entries()) {
       const el = at(div().id(`garden-cloud-${i}`), c.x, c.y).child(prop(c.name));
       out.push(animate ? el.loop("left", { from: c.x, to: c.x + c.drift, period: c.period, easing: "ease-in-out" }) : el);
     }
+    if (kind !== "clear") {
+      for (let i = 0; i < Math.min(8, Math.floor(width / 150)); i++)
+        out.push(at(prop("cloudS"), Math.round((i + 0.55) * width / Math.min(8, Math.floor(width / 150))), 15 + (i % 2) * 8));
+    }
     out.push(this.town(width));
+    if (kind === "rain" || kind === "snow") {
+      for (let i = 0; i < Math.min(32, Math.floor(width / 28)); i++) {
+        const x = Math.round((i + 0.5) * width / Math.min(32, Math.floor(width / 28)));
+        const y = 8 + (i * 19 % 48), snow = kind === "snow";
+        const drop = at(div().id(`garden-weather-${i}`), x, y).w(snow ? 3 : 1).h(snow ? 3 : 8).bg(snow ? "#ffffff" : "#87b7d9");
+        out.push(animate ? drop.loop("top", { from: y, to: Math.min(SKY_H - 4, y + 12), period: snow ? 2200 : 850, easing: "linear" }) : drop);
+      }
+    }
     for (let x = 0; x < width; x += propW("fence")) out.push(at(prop("fence"), x, SKY_H - propH("fence")));
     for (const x of [8, width - propW("tree") - 8]) out.push(at(prop("tree"), x, SKY_H - propH("tree") - 1));
     for (const x of s.bushes) out.push(at(prop("bush"), x, SKY_H - propH("bush")));

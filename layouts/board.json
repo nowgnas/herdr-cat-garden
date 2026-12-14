@@ -149,7 +149,7 @@
                     {
                       "id": "live-terminals",
                       "type": "block",
-                      "background": "background",
+                      "background": "canvas",
                       "content": {
                         "tab": "active",
                         "pane": {
@@ -158,11 +158,11 @@
                           "background": "background",
                           "lone": true,
                           "border": {
-                            "width": 1,
-                            "color": "border"
+                            "width": 2,
+                            "color": "input"
                           },
                           "focus": {
-                            "width": 1,
+                            "width": 2,
                             "color": "accent"
                           },
                           "header": {
@@ -194,7 +194,8 @@
                   ]
                 }
               ],
-              "min": 180
+              "min": 180,
+              "background": "canvas"
             }
           ]
         }
