@@ -21,6 +21,7 @@ export const COPIES = {
   "board-timeline": ["panel.js", "i18n.js"],
   "board-todo": ["panel.js", "i18n.js"],
   "board-usage": ["panel.js", "i18n.js"],
+  "board-history": ["panel.js", "i18n.js"],
   "board-worktree": ["i18n.js"],
 };
 

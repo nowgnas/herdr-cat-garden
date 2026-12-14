@@ -16,13 +16,13 @@ From left to right, top to bottom:
   - **Spaces & tabs (`board-sidebar-list`, `min: 100`)**: `36px` header (`"Spaces & tabs"` + `+`), scrollable space groups (`26px` row, worktree color dot, folder path, optional machine name, `+` button) and indented `24px` tab rows with `5px` status dots.
   - **Skills · harness (`board-usage`, `190px`, `min: 36`, `max: 400`)**: `36px` collapsible header (`"스킬 · 하네스"` / `"Skills · harness"`), account-wide monthly Claude + Codex estimated USD cost, and current-path Claude/Codex Skill & Forge session ratios, top 3 skills, and cost.
 - **Center column (`board-content`)**:
-  - **Header (`board-header`, `42px`, `window_drag: true`)**: 3-bar `#99c5ff` mark, active space name (or `"Project board"`) `/ Agent board`, `"N agents across M spaces"`, `"IDE로 열기"` / `"Open in IDE"`, `"Files"` toggle, and `KO | EN` toggle.
+  - **Header (`board-header`, `42px`, `window_drag: true`)**: 3-bar `#99c5ff` mark, active space name (or `"Project board"`) `/ Agent board`, `"N agents across M spaces"`, `"IDE로 열기"` / `"Open in IDE"`, `KO | EN` toggle.
   - **Split (`board-split`, `5px` `border` divider)**:
     - **Agent area (`board-cards`, `290px`, `min: 100`, `1px` `border`)**:
       - **Cat garden** (default): `30px` toolbar (`고양이 정원 | 칸반` / `Cat garden | Kanban`, space/cat count, status legend, `움직임 켬/끔` / `Motion on/off`), then `garden-field`: `40px` sky (`#7cc8f5` top `12px` / `#a9defc` lower sky, sun, 3 drifting clouds, tiled hills, 2 trees, tiled white fence, 2 bushes), `#6cc24a` lawn holding one `#9edc6c` plot (`2px` `#2f6b2c` border, `20px` `#fff4dd` name+count chip, decorative flowers when `w >= 170px`) per space, and `30px` `#d3975b` ground strip with stone path tiles, 5 props (bicycle, mailbox, pond, watering can, potted plant), and up to 3 wandering cats.
       - **Kanban** (toggled): `32px` filter bar (`viewToggle`, `170px` search input, `Needs you` / `Working` / `Done` / `Idle` chips, worktree branch chips, `초기화` / `Reset`) over 4 equal columns of `58px` cards (`3px` status bar, program icon/name, status pill, tab title, space name, address).
     - **Live workspace (`workspace`, `min: 180`, padding `[8, 12]`)**: `workspace-title` (`26px`, radius `7`, `"Live workspace"` + space/tab), `workspace-tabs` (`28px` horizontal scrollbar of `24px` tabs sharing the focused pane's `cwd` on the active machine), and `board-editor-split` (`row`, `gap: 8`, resizable) holding `live-terminals` (`tab: "active"`, `pane` gap `12`, radius `7`, `lone: true`, `1px` `border`/`accent` focus border, `24px` `pane` header) and `board-preview` (`hidden: true` initially, `weight: 1`, `min: 180`, `36px` header with `전체 파일 보기 / Diff 보기` and `×`, colored unified diff / formatted Markdown / read-only `Editor`).
-- **Right Files column (`board-files-column`)**: `320px` (`min: 220`, `max: 700`), `1px` `border` border and divider (toggled via `Files` or `cmd-shift-b`):
+- **Right Files column (`board-files-column`)**: `320px` (`min: 220`, `max: 700`), `1px` `border` border and divider (panels hidden by default; independent buttons on the far-right rail; `cmd-shift-b` toggles Files):
   - **Changed files (`board-changes`, `160px`, `min: 26`, `max: 400`)**: `26px` collapsible `"변경된 파일"` / `"Changed files"` header + count badge, flat list of `A`/`M`/`D`/`U` dirty paths.
   - **Files (`board-files`, `min: 120`)**: `42px` `"Files"` header + folder basename, lazy file tree (`28px` rows) with `M`/`A`/`D`/`U` marks and collapsed-folder dirty-count badges; `.html`/`.htm` rows show `↗` and `</>`.
   - **Bottom panels (`board-bottom-panels`, `340px`, `min: 70`, `max: 760`, `1px` divider)**: `board-timeline` (`weight: 170`, `min: 26`, `max: 400`, `"최근 커밋"` / `"Recent commits"`, last 30 commits with expandable file lists and `#f4cf82` tinted own commits) and `board-todo` (`weight: 170`, `min: 26`, `max: 400`, `"Todo · <date>"` header with `📁` picker, pixel pet card, checkable `- [ ]`/`- [x]` rows, `26px` input).
@@ -80,7 +80,7 @@ From left to right, top to bottom:
 
 - `herdr-app check mods/<name>` passes for all 14 `board*` mods (`board`, `board-changes`, `board-files`, `board-find-in-path`, `board-goto-file`, `board-ide-menu`, `board-menu`, `board-picker`, `board-preview`, `board-session`, `board-timeline`, `board-todo`, `board-usage`, `board-worktree`).
 - `herdr-app do layout.switch --name board` renders the `board-readable-dark` window with the Cat garden showing one plot per space and one cat per terminal.
-- Clicking a cat (or Kanban card after toggling `고양이 정원 / 칸반`) focuses its terminal; `움직임 켬/끔`, `Files` (`cmd-shift-b`), and `KO | EN` toggles work; clicking a dirty file or file tree entry opens `board-preview`.
+- Clicking a cat (or Kanban card after toggling `고양이 정원 / 칸반`) focuses its terminal; `움직임 켬/끔`, right-rail panel buttons (`cmd-shift-b` for Files), and `KO | EN` toggles work; clicking a dirty file or file tree entry opens `board-preview`.
 - Both test suites pass: `node --test tests/*.test.mjs` and `python3 -m unittest discover -s tests`.
 
 ## Install
@@ -114,3 +114,9 @@ Merge `keys.json` (at the repo root) into your own `~/.config/herdr-app/keys.jso
   }
 }
 ```
+
+## Right rail and task history
+
+- `board-right-rail` is a fixed 62 px root block using `board` with `role: "right-rail"`. Five buttons independently show/hide `board-changes`, `board-files`, `board-timeline`, `board-todo`, and `board-history`. These are direct weighted children of `board-files-column`; the former bottom-panels wrapper is removed. Closing the last panel hides that column. The rail stays visible.
+- `board-history` uses `history.py` to read local Codex SQLite metadata and Claude JSONL logs for the focused cwd. Requests pair only with recorded final responses. The UI expands request/result and offers session resume. It does not infer successful completion, modify agent logs, or send them externally. Poll only while shown; discard stale results after cwd changes. Bound each source to 20 sessions, each session to 200 retained requests, and output to 50 requests; stream records and skip individual lines above 1 MB.
+- `keys.json` retains standard macOS bindings plus board-specific overrides. `cmd-shift-b` sends `board.panel-files` to the rail's `nextCommand` loop.
