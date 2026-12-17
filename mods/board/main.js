@@ -425,15 +425,17 @@ export default class Board extends View {
     if (role === undefined && !checking()) {
       const changes = completionChanges(this.completionSnapshot, list);
       this.completionSnapshot = changes.next;
-      if (changes.completed.length) cx.timer.after(0, tcx => {
-        for (const agent of changes.completed) {
-          const title = tr("에이전트 작업 완료", "Agent task completed");
+      const alerts = [...changes.completed.map(agent => ({ agent, kind: "done" })),
+        ...changes.blocked.map(agent => ({ agent, kind: "blocked" }))];
+      if (alerts.length) cx.timer.after(0, tcx => {
+        for (const { agent, kind } of alerts) {
+          const title = kind === "blocked" ? tr("승인 필요", "Approval needed") : tr("작업 완료", "Task completed");
           // 터미널이 제공하는 작업 제목을 우선하고 제목이 없으면 탭 이름을 씁니다.
           const body = (agent.title || agent.tab_name || agent.space_name || "Agent").trim().slice(0, 200);
           tcx.spawn(async () => {
             try {
               if (window()?.platform === "macos") {
-                const result = await exec("sh", [`${appHome()}/mods/board/notify-completion.sh`, appHome(), body, agent.address], { timeout: 30000 });
+                const result = await exec("sh", [`${appHome()}/mods/board/notify-completion.sh`, appHome(), body, agent.address, title], { timeout: 30000 });
                 if (result.code === 0) return;
                 console.log("System notification failed:", result.stderr || `exit ${result.code}`);
               } else if (window()?.platform === "linux") {
@@ -441,7 +443,7 @@ export default class Board extends View {
                 if (result.code === 0) return;
               }
             } catch (error) { console.log("System notification failed:", String(error)); }
-            notify({ title, body, level: "success", icon: "mods/board/cat-notification.svg",
+            notify({ title, body, level: kind === "blocked" ? "warning" : "success", icon: "mods/board/cat-notification.svg",
               action: { name: "agent.focus", args: { terminal: agent.address } } });
           });
         }
