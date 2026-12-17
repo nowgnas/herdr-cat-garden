@@ -1,8 +1,9 @@
+import { completionChanges } from "./completion-notifications.js";
 import { RIGHT_PANELS, panelOpen, panelCommands } from "./right-panels.js";
 import { labelIndex } from "./labels.js";
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex, Scrollbar, InputState, Input } from "gpui-base";
-import { agents, spaces, panes, props, run, openOverlay, focused, theme, pickFolder, notify, setAgentOrder, layout, nextCommand, checking, settings, appHome, readTextFile, writeTextFile, watchFolder } from "herdr";
+import { agents, spaces, panes, props, run, openOverlay, focused, theme, pickFolder, notify, setAgentOrder, layout, nextCommand, checking, settings, appHome, exec, window, readTextFile, writeTextFile, watchFolder } from "herdr";
 import { BOARD_VIRTUAL_MIN_CARDS } from "./_common/limits.js";
 import { virtualSlice, wheelScroll, scrollThumb } from "./_common/virtual.js";
 import { lang, setLang, tr } from "./_common/i18n.js";
@@ -121,6 +122,7 @@ export default class Board extends View {
       this.filterStatuses = new Set(states().map(s => s.key));
       this.filterBranches = new Set();
       // board-cards 블록의 기본 보기는 고양이 정원, 토글로 기존 칸반
+      this.completionSnapshot = null;
       this.garden = new GardenView();
       if (!checking()) this.garden.startWeather(cx);
     }
@@ -420,6 +422,31 @@ export default class Board extends View {
     if (role === "sidebar") return this.sidebar();
     if (role === "path-tabs") return this.pathTabs();
     const list = agents(), allSpaces = spaces();
+    if (role === undefined && !checking()) {
+      const changes = completionChanges(this.completionSnapshot, list);
+      this.completionSnapshot = changes.next;
+      if (changes.completed.length) cx.timer.after(0, tcx => {
+        for (const agent of changes.completed) {
+          const title = tr("에이전트 작업 완료", "Agent task completed");
+          // 터미널이 제공하는 작업 제목을 우선하고 제목이 없으면 탭 이름을 씁니다.
+          const body = (agent.title || agent.tab_name || agent.space_name || "Agent").trim().slice(0, 200);
+          tcx.spawn(async () => {
+            try {
+              if (window()?.platform === "macos") {
+                const result = await exec("sh", [`${appHome()}/mods/board/notify-completion.sh`, appHome(), body, agent.address], { timeout: 30000 });
+                if (result.code === 0) return;
+                console.log("System notification failed:", result.stderr || `exit ${result.code}`);
+              } else if (window()?.platform === "linux") {
+                const result = await exec("notify-send", [title, body], { timeout: 10000 });
+                if (result.code === 0) return;
+              }
+            } catch (error) { console.log("System notification failed:", String(error)); }
+            notify({ title, body, level: "success", icon: "mods/board/cat-notification.svg",
+              action: { name: "agent.focus", args: { terminal: agent.address } } });
+          });
+        }
+      });
+    }
     const active = allSpaces.find(s => s.active);
     if (role === "header") return v_flex().size_full().bg(colors().white).px(16).justify_center().gap(8)
       .child(h_flex().items_center().gap(8)
