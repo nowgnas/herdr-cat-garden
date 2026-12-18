@@ -47,16 +47,17 @@
           }
         },
         {
-          "id": "board-usage",
+          "id": "board-history",
           "type": "block",
-          "size": {
-            "px": 190
-          },
-          "min": 36,
-          "max": 400,
           "content": {
-            "mod": "board-usage"
-          }
+            "mod": "board-history"
+          },
+          "hidden": false,
+          "size": {
+            "px": 280
+          },
+          "min": 90,
+          "max": 600
         }
       ]
     },
@@ -268,18 +269,6 @@
             "mod": "board-todo"
           },
           "hidden": true
-        },
-        {
-          "id": "board-history",
-          "type": "block",
-          "content": {
-            "mod": "board-history"
-          },
-          "hidden": true,
-          "size": {
-            "weight": 1
-          },
-          "min": 90
         }
       ]
     },

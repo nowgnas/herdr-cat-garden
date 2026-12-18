@@ -4,7 +4,6 @@ export const RIGHT_PANELS = [
   { id: "board-files", ko: "Files", en: "Files", mark: "▤" },
   { id: "board-timeline", ko: "최근 커밋", en: "Commits", mark: "⑂" },
   { id: "board-todo", ko: "Todo", en: "Todo", mark: "✓" },
-  { id: "board-history", ko: "작업 이력", en: "History", mark: "◷" },
 ];
 function find(root, id) {
   if (root?.id === id) return root;

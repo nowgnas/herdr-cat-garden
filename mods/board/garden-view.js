@@ -196,7 +196,7 @@ export class GardenView {
         .child(tr("잠 = 대기 · 걷기 = 작업 중 · 깃발 = 완료 · ! = 승인 대기", "asleep = idle · walking = working · flag = done · ! = needs approval")))
       .child(div().flex_none().text_size(9).text_color(t.muted)
         .tooltip(tr("서울 날씨 · Open-Meteo 제공", "Seoul weather · Open-Meteo"))
-        .child(this.weather ? `서울 ${Math.round(this.weather.temperature)}° · Open-Meteo` : "서울 · Open-Meteo"))
+        .child(`${tr("서울", "Seoul")}${this.weather ? ` ${Math.round(this.weather.temperature)}°` : ""} · Open-Meteo`))
       .child(div().id("garden-motion").flex_none().px(6).py(2).rounded(4).cursor_pointer().text_size(10)
         .border(1).border_color(t.border).bg(motion ? t.surface : t.raised).text_color(motion ? t.foreground : t.muted)
         .hover(s => s.bg(t.hover)).tooltip(tr("고양이 움직임 켜기/끄기", "Turn cat animation on/off"))

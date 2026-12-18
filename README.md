@@ -1,8 +1,8 @@
 # 고양이 정원 (Cat Garden)
 
-A custom **"board"** layout and companion mods for [Herdr](https://herdr.dev) — an overview of every agent terminal (Claude Code, Codex, ...) across all your spaces, paired with live workspace tabs and day-to-day review panels for changed files, diffs, commits, search, usage/cost, and today's todo.
+A custom **"board"** layout and companion mods for [Herdr](https://herdr.dev) — an overview of every agent terminal (Claude Code, Codex, ...) across all your spaces, paired with live workspace tabs and day-to-day review panels for changed files, diffs, commits, search, task history, and today's todo.
 
-![preview](mods/board/preview.svg)
+![Cat Garden board with task history in the left sidebar](docs/screenshots/board-current.png)
 
 ## Contents
 
@@ -29,8 +29,8 @@ A custom **"board"** layout and companion mods for [Herdr](https://herdr.dev) �
 - **경로 내 검색 (Find in Path)** — repo-wide plain-text search (`rg`, falling back to `git ls-files` + `grep`) with a split context preview and jump to full preview.
 - **파일로 이동 (Go to File)** — fuzzy path-fragment filter across tracked/unignored repo files to open a file in preview.
 
-**Usage & cost**
-- **스킬 · 하네스 (Skills · harness)** — this month's Claude Code and Codex CLI Skill/Forge call ratios, top skills by count, and estimated dollar cost for the current path and account-wide.
+**Task history**
+- **작업 이력 (Task history)** — the lower left sidebar shows local Claude and Codex requests and saved final responses for the focused working path. Expand a card to read it or reopen the session.
 
 **Session & workspace tools**
 - **Path tabs** — tabs in the same working folder across spaces on the current machine, with `⌘1`–`⌘9` quick-jump.
@@ -49,42 +49,22 @@ A custom **"board"** layout and companion mods for [Herdr](https://herdr.dev) �
 
 ### Board layout
 
-![The board layout: spaces and usage/cost on the left, kanban cards, path tabs, live terminal and src/auth.js diff in the center, and changed files, file tree, recent commits, and today's todo on the right](docs/screenshots/board.png)
-
-Spaces and skill/cost sit on the left; the header, agent area (`고양이 정원` or `칸반`), path tabs, live terminal, and optional diff/file preview take the center; changed files, the file tree, recent commits, and today's todo sit on the right (each panel starts closed and opens independently from the fixed button rail at the far right). Screenshots use a demo workspace (`demo-app` / `docs-site`).
-
-```
-┌─ Left sidebar ────┬──────────────────── Center workspace ────────────────────┬─ Files column ──┐
-│ Spaces & tabs     │ Header: space / Agent board · IDE · Theme · KO   │ Changed files   │
-│                   ├──────────────────────────────────────────────────────────┤                 │
-│ Skills · harness  │ Cat garden (default) / Kanban + filter bar               │ File tree       │
-│ usage + cost      ├──────────────────────────────────────────────────────────┤                 │
-│                   │ Live workspace · path tabs (⌘1-9)                        │ Recent commits  │
-│                   │ Live terminal            │ Diff / file preview           │                 │
-│                   │                          │ (toggleable)                  │ Today's todo    │
-└───────────────────┴──────────────────────────┴───────────────────────────────┴─────────────────┘
-```
+Spaces and tabs appear above **작업 이력** on the left. The center contains the cat garden or kanban, workspace tabs, and terminal. The right rail opens **변경 파일**, **Files**, **최근 커밋**, and **Todo** independently. The screenshot uses isolated demo data.
 
 ### Cat garden (`고양이 정원`)
-
-![The cat garden with demo agents across multiple spaces: sleeping, walking, and '! 승인 대기' alert cats in green space plots, plus an empty plot and a crowded plot using mini slots](docs/screenshots/cat-garden.png)
 
 Each Herdr space with agents gets one garden plot (with its name and cat count chip) and each terminal gets one cat with a coat derived from its address. Spaces without agents are hidden; when no agents are running, an empty-garden prompt is shown. Each plot has a resting side on the left (`idle`, `done`) and a lawn on the right (`working`, `blocked`, etc.), and cats walk across the plot using native GPUI `transition()` (~700 ms, latest status wins, no per-frame redraw timer) using only signals Herdr actually reports:
 
 | Status | Side | Cat pose & indicator |
 | --- | --- | --- |
-| `idle` | rest (left) | curled up asleep on a cushion with floating `z Z` |
+| `idle` | rest (left) | asleep in a cardboard box with floating `z Z`; the focused idle cat sits awake |
 | `done` | rest (left) | sitting happily with a small flag and full progress bar |
-| `working` | lawn (right) | walking (`작업 중 · 단계 미지정`, no guessed phase) with shimmering bar |
+| `working` | lawn (right) | walking (`작업 중`) with shimmering bar |
 | `blocked` | lawn (right) | alert with a `! 승인 대기` bubble (`! Needs approval` / `! Approval` in EN) |
 | `error` | lawn (right) | alert with red error badge and border (only on a real `status === "error"`; none reported today) |
 | other | lawn (right) | sitting (`상태 모름`) |
 
 Crowded spaces step down through `full` (80×78), `compact` (56×58), and `mini` (46×46) cat slots (moving status/name into the tooltip while keeping the approval bubble visible) and widen or wrap onto extra rows. Up to 40 agents fit at the default panel size; if the panel is too narrow/short (`< 420` px wide or too short for a full-size row), exceeds 40 agents, or cannot fit all plots, it falls back to a static clickable list (first 100 rows). Decorative wandering cats stay on the ground strip below the plots and never cover agent cats. **움직임 켬/끔** disables all transitions, loops, drifting clouds, and wanderers, and motion also pauses while the window is hidden. All art is original to this repo; see [ASSETS.md](mods/board/ASSETS.md) and [NOTES-garden.md](mods/board/NOTES-garden.md).
-
-![Empty cat garden with no spaces: pixel sky, sun, clouds, fence, ground strip props, and an empty-state note](docs/screenshots/cat-garden-empty.png)
-
-![Kanban view after toggling from the cat garden: Needs you, Working, Done, and Idle columns](docs/screenshots/cat-garden-kanban.png)
 
 ### Picker, search, and new session
 
@@ -112,7 +92,7 @@ cp -R /tmp/herdr-cat-garden/mods/board*/ ~/.config/herdr-app/mods/
 herdr-app do layout.switch --name board
 ```
 
-Add these bindings to your own `keys.json` under `"layout:board"` (not tracked here, since `keys.json` is a shared user file):
+The included `keys.json` provides these bindings under `"layout:board"`; merge them into your own key file if needed:
 
 ```json
 {
@@ -121,7 +101,7 @@ Add these bindings to your own `keys.json` under `"layout:board"` (not tracked h
     "cmd-shift-f": "mod.open:board-find-in-path",
     "cmd-shift-o": "mod.open:board-goto-file",
     "cmd-d": "board.grid-split",
-    "cmd-shift-b": "layout.toggle:board-files-column",
+    "cmd-shift-b": "board.panel-files",
     "cmd-1": "board.path-tab-1",
     "cmd-2": "board.path-tab-2",
     "cmd-3": "board.path-tab-3",
@@ -165,20 +145,18 @@ Add these bindings to your own `keys.json` under `"layout:board"` (not tracked h
 | `mods/board-session` | New-session / new-worktree choice dialog |
 | `mods/board-timeline` | Recent 30 commits with expandable per-commit file lists |
 | `mods/board-todo` | Today's markdown checklist and companion pet under Recent commits |
-| `mods/board-usage` | Monthly Claude/Codex Skill & Forge usage and estimated dollar cost |
+| `mods/board-history` | Local Claude/Codex task history in the lower left sidebar |
 | `mods/board-worktree` | Git worktree creation/open/remove dialog |
 
 Only this layout, theme, and `mods/board*` are tracked here — Herdr's own shipped layouts and mods are rewritten by Herdr on startup and excluded via `.gitignore`.
 
 ## Notes
 
-- **Cost estimates**: `board-usage` computes dollar costs from published per-model Claude token rates and one flat approximate Codex rate — they are estimates, not actual billing.
-- **External commands**: `board-usage` and `board-picker` shell out to `python3` (`usage.py`, `sessions.py`); git panels shell out to `git`; `board-find-in-path` uses `rg` (or `git ls-files` + `grep`); `board-files` uses `sh`/`powershell` for directory listing; IDE and HTML launchers call `open`/`xdg-open`/`cmd` or the IDE CLI.
+- **External commands**: `board-history` and `board-picker` shell out to `python3` (`history.py`, `sessions.py`); git panels shell out to `git`; `board-find-in-path` uses `rg` (or `git ls-files` + `grep`); `board-files` uses `sh`/`powershell` for directory listing; IDE and HTML launchers call `open`/`xdg-open`/`cmd` or the IDE CLI.
 - **Limits, caches, and polling**:
   - **Shared limits (`mods/board-common/limits.js`)**: `board-changes` and `board-files` marks cap at 5,000 entries (`STATUS_LIMIT`; `board-changes` shows 200 initially with `+N개 더` in steps of 1,000). `board-files` caps at 500 entries per folder (`FILES_PER_FOLDER`), 5,000 total (`FILES_TOTAL`), and 20 saved folder states (`FILES_SAVED_LIMIT`). `board-preview` caps reads at 400,000 chars (`DIFF_MAX_CHARS`, via `head -c` where `sh` is used) and 5,000 lines (`DIFF_MAX_LINES`, expandable via `+N줄 더`), using virtual scroll above 100 rows (`VIRTUAL_MIN_ROWS`) and above 40 kanban cards (`BOARD_VIRTUAL_MIN_CARDS`). `board-picker` loads the 200 most recent sessions (`PICKER_SESSION_LIMIT`) with `세션 더 보기` for 200 more.
   - **Shared `git status`**: `board-changes` and `board-files` share one `git rev-parse`/`git status --untracked-files=all` per repo (5 s `STATUS_TTL`, in-memory request deduplication, updating `board.git.status` only when the signature changes).
-  - **Usage cache**: `board-usage` caches per-session aggregates (cost, skill names, used flags, hashed path/ancestor keys) in `~/.cache/herdr-agent-board/usage-v4.json` (overridable via `XDG_CACHE_HOME` or `HERDR_AGENT_BOARD_CACHE`), skipping unchanged files (same mtime and size) and resetting monthly.
-  - **Visibility-aware polling**: `board-changes` (10 s), `board-files` (10 s fallback / 30 s git), `board-timeline` (60 s), `board-todo` (15 s), and `board-usage` (120 s) pause polling when collapsed or hidden and refresh immediately when reopened.
+  - **Visibility-aware polling**: `board-changes` (10 s), `board-files` (10 s fallback / 30 s git), `board-timeline` (60 s), and `board-todo` (15 s) pause polling when collapsed or hidden. `board-history` refreshes every 30 s while visible and on reopening.
 - **Development & tests**:
   - `herdr-app check mods/<name>` validates a mod.
   - `node scripts/sync-common.mjs` syncs `mods/board-common/` to every `mods/<mod>/_common/`.
@@ -188,9 +166,9 @@ Only this layout, theme, and `mods/board*` are tracked here — Herdr's own ship
 
 ### Right panel buttons and task history
 
-The fixed rail on the far right has **변경 파일 / Files / 최근 커밋 / Todo / 작업 이력** buttons. Each button opens or closes only its own panel. Multiple panels can stay open; closing the last panel returns the width to the terminal and leaves the rail visible. Panel widths and chosen panels are remembered by Herdr.
+The fixed rail on the far right has **변경 파일 / Files / 최근 커밋 / Todo** buttons. Each button opens or closes only its own panel. Multiple panels can stay open; closing the last panel returns the width to the terminal and leaves the rail visible. Panel widths and chosen panels are remembered by Herdr.
 
-**작업 이력** reads saved local Claude/Codex conversation logs for the selected terminal's exact working path. Expand a request to see its recorded final answer and resume its session. “최종 답변 있음” means a final response was saved, not that the work was verified successful. Recent records are bounded (20 sessions per agent, up to 200 requests per session, up to 50 displayed requests); older messages can be viewed by resuming a session. Remote history is not supported. Hidden history panels stop polling; open panels refresh every 30 seconds or via **새로고침**.
+The left sidebar’s **작업 이력** reads saved local Claude/Codex conversation logs for the selected terminal's exact working path. Expand a request to see its recorded final answer and resume its session. “최종 답변 있음” means a final response was saved, not that the work was verified successful. Recent records are bounded (20 sessions per agent, up to 200 requests per session, up to 50 displayed requests); older messages can be viewed by resuming a session. Remote history is not supported. Hidden history panels stop polling; open panels refresh every 30 seconds or via **새로고침**.
 
 The tracked key file includes Herdr's standard macOS app, clipboard, and terminal navigation bindings alongside the board shortcuts. Cmd+Z and text selection inside a CLI prompt still depend on the terminal program's editing support.
 

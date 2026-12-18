@@ -180,14 +180,14 @@ make_space monorepo "$DEMO_ROOT/monorepo" false \
 
 # 보여 줄 패널: 변경 파일·Files·최근 커밋·Todo·작업 이력, 가운데 코드 diff
 log "패널 열기"
-for panel in board-changes board-files board-timeline board-todo board-history board-files-column board-preview; do
+for panel in board-changes board-files board-timeline board-todo board-files-column board-preview; do
   app layout.show --id "$panel" >/dev/null
 done
-# 패널 크기: Todo·작업 이력에 여유를 주고, 사용량 패널도 키워 스킬·비용 줄이 보이게 한다.
-for spec in board-changes:0.8 board-files:0.9 board-timeline:0.9 board-todo:1.6 board-history:1.5; do
+# 패널 크기: 왼쪽 작업 이력과 오른쪽 Todo에 여유를 준다.
+for spec in board-changes:0.8 board-files:0.9 board-timeline:0.9 board-todo:1.6; do
   app layout.resize --id "${spec%%:*}" --weight "${spec##*:}" >/dev/null
 done
-app layout.resize --id board-usage --px 290 >/dev/null
+app layout.resize --id board-history --px 290 >/dev/null
 app space.select --index 1 >/dev/null
 app tab.select --index 1 >/dev/null
 
