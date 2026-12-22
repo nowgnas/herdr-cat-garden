@@ -30,10 +30,15 @@ import {
 import { WEATHER_URL, WEATHER_INTERVAL, WEATHER_CACHE_KEY, parseWeather, weatherKind, daylight } from "./garden-weather.js";
 import { SPRITE, SHEET_PATH, SHEET_COLS, SHEET_ROWS, FRAME, wanderRow } from "./cat-sprites.js";
 import { GARDEN_SHEET_PATH, GARDEN_SHEET_W, GARDEN_SHEET_H, PROPS, PROP_SCALE } from "./garden-sprites.js";
+import { stewardAvailable } from "./steward-detect.js";
 
 export const VIEW_KEY = "board.cards.view", MOTION_KEY = "board.garden.motion";
 export const VISIBILITY_POLL_MS = 1000;
-export const cardsView = () => (shared(VIEW_KEY) === "kanban" ? "kanban" : "garden");
+// "steward"는 steward가 감지된 동안만 유효합니다(저장값이 남아 있어도 없으면 정원으로).
+export const cardsView = () => {
+  const v = shared(VIEW_KEY);
+  return v === "kanban" ? "kanban" : v === "steward" && stewardAvailable() ? "steward" : "garden";
+};
 export const motionOn = () => shared(MOTION_KEY) !== "off";
 
 // 장면 색(테마와 상관없이 밝은 정원 — 참고한 픽셀 아트처럼 채도 높은 색과 진한 외곽선)
@@ -71,11 +76,13 @@ export function catLabels(list, tabLabel) {
 const propW = name => PROPS[name].w * PROP_SCALE, propH = name => PROPS[name].h * PROP_SCALE;
 const at = (el, x, y) => el.absolute().left(x).top(y);
 
-// '고양이 정원 / 칸반' 전환(두 보기의 툴바에 같은 모양으로 들어갑니다)
+// '고양이 정원 / 칸반 / 집사' 전환(모든 보기의 툴바에 같은 모양으로 들어갑니다). 집사는 steward가 있을 때만.
 export function viewToggle() {
   const t = theme(), current = cardsView();
+  const views = [["garden", "고양이 정원", "Cat garden"], ["kanban", "칸반", "Kanban"]];
+  if (stewardAvailable()) views.push(["steward", "집사", "Steward"]);
   return h_flex().id("board-view-toggle").flex_none().rounded(4).overflow_hidden().border(1).border_color(t.border)
-    .children([["garden", "고양이 정원", "Cat garden"], ["kanban", "칸반", "Kanban"]].map(([key, ko, en]) =>
+    .children(views.map(([key, ko, en]) =>
       div().id(`board-view-${key}`).px(7).py(2).cursor_pointer().text_size(10).font_semibold()
         .bg(current === key ? t.selected : t.surface).text_color(current === key ? t.foreground : t.muted)
         .hover(s => s.bg(t.hover))
