@@ -20,7 +20,7 @@ const SNAPSHOT = {
   version: 1, generatedAt: "2026-12-22T01:37:00Z", maxWorkers: 3, notesDir: "/home/test/.local/state/steward/notes",
   attention: [{ kind: "review", slug: "idor-review", message: "리뷰 대기: 결과를 확인하세요", next: "리뷰 결과 idor-review-review.md 확인 → 반영되면 steward worker update idor-review --status done" }],
   workers: [
-    { slug: "idor-review", status: "review", cli: "codex", model: "gpt-6.1-sol", worktree: "/home/test/ebay_work/etc-api-wt/idor-review", elapsedSeconds: 3900, idleSeconds: 60, stale: false, notes: ["idor-review-spec.md"] },
+    { slug: "idor-review", status: "review", cli: "codex", model: "gpt-6.1-sol", worktree: "/home/test/ebay_work/etc-api-wt/idor-review", elapsedSeconds: 3900, idleSeconds: 60, stale: false, notes: ["idor-review-review.md", "idor-review-spec.md"] },
     { slug: "fix", status: "running", cli: "claude", worktree: "/srv/wt/fix", elapsedSeconds: 600, idleSeconds: 9000, stale: true, pid: 42, alive: true },
   ],
   clis: [{ cli: "claude", model: "claude-opus-5-5", available: true }, { cli: "codex", model: "gpt-6.1-sol", available: false, remainingSeconds: 840 }],
@@ -67,7 +67,7 @@ test("집사: 스킬과 steward가 있으면 세 번째 보기로 나타나고 �
   for (const want of [
     "집사", "→ 리뷰 결과 idor-review-review.md 확인 → 반영되면 steward worker update idor-review --status done",
     "~/ebay_work/etc-api-wt/idor-review", "/srv/wt/fix", "codex · gpt-6.1-sol", "1h05m", "10m · 유휴 2h30m", "PID 42 실행 중",
-    "메모 idor-review-spec.md", "쿨다운 14m", "~/steward-wt/worker-start", "main에 머지되지 않음", "review_saved", "워커 2/3",
+    "idor-review-spec.md", "쿨다운 14m", "~/steward-wt/worker-start", "main에 머지되지 않음", "review_saved", "워커 2/3",
   ]) assert.ok(all.includes(want), `화면에 ${want}가 없음:\n${all}`);
 });
 
@@ -168,4 +168,29 @@ test("집사: 확인 필요가 비면 고정 높이 없이 내용만큼만, 경�
   } finally {
     SNAPSHOT.attention = saved;
   }
+});
+
+test("집사: 리뷰 대기 카드나 메모를 누르면 그 파일을 미리보기 패널에 연다", async () => {
+  const { view, cx } = await board();
+  view.render(cx); await settle(cx);
+  globalThis.__herdr.runs = [];
+  const root = view.render(cx);
+  const card = byIdPrefix(root, "steward-attention-0")[0];
+  assert.ok(card.props.tooltip.includes("idor-review-review.md"));
+  card.handlers.on_click({}, cx);
+  assert.deepEqual(globalThis.__herdr.shared.get("board.preview"),
+    { root: "/home/test/.local/state/steward/notes", path: "idor-review-review.md", on: null, diffable: false });
+  assert.deepEqual(globalThis.__herdr.runs.at(-1), ["layout.show", { id: "board-preview" }]);
+
+  byIdPrefix(root, "steward-note-idor-review-1")[0].handlers.on_click({}, cx);
+  assert.equal(globalThis.__herdr.shared.get("board.preview").path, "idor-review-spec.md", "워커 카드의 메모 칩");
+});
+
+test("집사: 리뷰 결과 메모가 없는 리뷰 대기 카드는 누를 수 없다", async () => {
+  const { view, cx } = await board();
+  view.render(cx); await settle(cx);
+  view.steward.data = { ...view.steward.data, workers: view.steward.data.workers.map(w => ({ ...w, notes: ["idor-review-spec.md"] })) };
+  const card = byIdPrefix(view.render(cx), "steward-attention-0")[0];
+  assert.equal(card.handlers.on_click, undefined);
+  assert.equal(byIdPrefix(card, "steward-attention-note-").length, 0);
 });

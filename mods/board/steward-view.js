@@ -4,7 +4,7 @@
 // 장면 색은 정원처럼 테마와 상관없이 밝게 둡니다.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { theme, window, checking, exec, home, spaces, focused, panes, shared, setShared } from "herdr";
+import { theme, window, checking, exec, home, spaces, focused, panes, shared, setShared, run } from "herdr";
 import { tr } from "./_common/i18n.js";
 import { sprite, prop, SCENE_COLORS } from "./garden-view.js";
 import { FRAME, AGENT_COATS } from "./cat-sprites.js";
@@ -90,6 +90,26 @@ function localFolder() {
   const pane = panes().find(p => p.pane === focus?.pane);
   return pane?.cwd || focus?.cwd || space?.folder || null;
 }
+
+// 메모(notes/)를 보드 미리보기 패널에 엽니다(.md는 마크다운으로 렌더).
+export function openNote(notesDir, name) {
+  if (!notesDir || !name) return;
+  setShared("board.preview", { root: notesDir, path: name, on: null, diffable: false });
+  run("layout.show", { id: "board-preview" });
+}
+// 확인 필요 항목에 맞는 메모: 리뷰 대기면 리뷰 결과, 아니면 그 slug의 첫 메모
+export function noteForAttention(d, a) {
+  const notes = (d.workers ?? []).find(w => w.slug === a.slug)?.notes ?? [];
+  const review = `${a.slug}-review.md`;
+  if (notes.includes(review)) return review;
+  return a.kind === "review" ? null : notes[0] ?? null;
+}
+const TONE_LINK = "#2f5fb3";
+const noteChip = (id, name, onOpen) => div().id(id).flex_none().px(5).py(1).bg("#eef4ff").border(1).border_color(TONE_LINK)
+  .text_size(9.5).font_semibold().text_color(TONE_LINK).cursor_pointer().hover(s => s.bg("#dbe7ff"))
+  .tooltip(tr(`${name} 열기`, `Open ${name}`))
+  .on_click((_e, cx) => { cx.stop_propagation(); onOpen(); })
+  .child(name);
 
 export class StewardView {
   constructor(isActive) {
@@ -229,14 +249,20 @@ export class StewardView {
     const list = d.attention ?? [];
     const cards = list.length ? list.map((a, i) => {
       const [ko, en, tone, pose] = ATTENTION[a.kind] ?? [a.kind, a.kind, "review", "sit"];
+      const note = noteForAttention(d, a);
       return pixelBox(tone === "blocked" ? "#fff0ed" : C.bubble, h_flex()).id(`steward-attention-${i}`).min_w(0).gap(8).px(8).py(6).items_start()
+        .when(Boolean(note), el => el.cursor_pointer().hover(s => s.bg(tone === "blocked" ? "#ffe4df" : "#ffefc9"))
+          .tooltip(tr(`눌러서 ${note} 보기`, `Click to view ${note}`))
+          .on_click(() => openNote(d.notesDir, note)))
         .child(cat(a.slug || "steward", pose, 32))
         .child(v_flex().flex_1().min_w(0).gap(3)
           .child(h_flex().gap(6).items_center().min_w(0)
             .child(chip(tr(ko, en), tone))
             .child(div().flex_none().text_size(11).font_semibold().child(a.slug || "-"))
             .child(div().flex_1().min_w(0).text_size(10.5).whitespace_normal().child(a.message)))
-          .when(Boolean(a.next), el => el.child(div().text_size(10).text_color(C.bubbleInk).whitespace_normal().child(`→ ${a.next}`))));
+          .when(Boolean(a.next), el => el.child(div().text_size(10).text_color(C.bubbleInk).whitespace_normal().child(`→ ${a.next}`)))
+          .when(Boolean(note), el => el.child(h_flex().gap(4).items_center()
+            .child(noteChip(`steward-attention-note-${i}`, note, () => openNote(d.notesDir, note))))));
     }) : [this.empty("steward", tr("확인할 일이 없어요. 집사가 낮잠 중입니다.", "Nothing to check. The steward is napping."))];
     return this.area("attention", prop("mailbox", 2), tr("확인 필요", "Needs attention"), list.length, cards);
   }
@@ -259,8 +285,9 @@ export class StewardView {
             .child(div().text_size(10).text_color(w.stale ? TONE.review[0] : C.muted).child(elapsed))
             .when(Boolean(pid), el => el.child(div().text_size(10).text_color(w.alive ? TONE.working[0] : TONE.blocked[0]).child(pid))))
           .child(div().text_size(10).text_color(INK).whitespace_normal().child(homePath(w.worktree)))
-          .when((w.notes ?? []).length > 0, el => el.child(div().text_size(9.5).text_color(C.muted).whitespace_normal()
-            .child(tr(`메모 ${w.notes.join(" · ")}`, `Notes ${w.notes.join(" · ")}`)))));
+          .when((w.notes ?? []).length > 0, el => el.child(h_flex().gap(4).flex_wrap().items_center()
+            .child(div().text_size(9.5).text_color(C.muted).child(tr("메모", "Notes")))
+            .children(w.notes.map((n, i) => noteChip(`steward-note-${w.slug}-${i}`, n, () => openNote(d.notesDir, n)))))));
     });
     const active = list.filter(w => ["running", "review", "blocked"].includes(w.status)).length;
     const body = cards.length ? [h_flex().flex_wrap().gap(6).items_start().children(cards)]
