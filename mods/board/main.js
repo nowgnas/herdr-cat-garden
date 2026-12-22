@@ -8,6 +8,7 @@ import { BOARD_VIRTUAL_MIN_CARDS } from "./_common/limits.js";
 import { virtualSlice, wheelScroll, scrollThumb } from "./_common/virtual.js";
 import { lang, setLang, tr } from "./_common/i18n.js";
 import { GardenView, cardsView, viewToggle } from "./garden-view.js";
+import { StewardView, detectSteward, DETECT_MS } from "./steward-view.js";
 
 const THEME_MODES = [
   ["system", () => tr("시스템", "Auto")],
@@ -124,7 +125,14 @@ export default class Board extends View {
       // board-cards 블록의 기본 보기는 고양이 정원, 토글로 기존 칸반
       this.completionSnapshot = null;
       this.garden = new GardenView();
-      if (!checking()) this.garden.startWeather(cx);
+      this.steward = new StewardView(() => cardsView() === "steward");
+      if (!checking()) {
+        this.garden.startWeather(cx);
+        // steward 스킬이 나중에 설치·제거될 수 있어 주기적으로 다시 확인합니다.
+        const detect = dcx => dcx.spawn(async dcx => { await detectSteward(); dcx.notify(); });
+        detect(cx);
+        cx.timer.every(DETECT_MS, detect);
+      }
     }
     if (role === "header") {
       this.appearance = null;
@@ -502,6 +510,7 @@ export default class Board extends View {
     const orderKey = order.join("\n");
     if (orderKey !== this.agentOrder) { this.agentOrder = orderKey; setAgentOrder(order); }
     if (cardsView() === "garden") return this.garden.render(cx, list, tabLabel, allSpaces);
+    if (cardsView() === "steward") { this.garden.stop(false); return this.steward.render(cx, viewToggle()); }
     this.garden.stop(false);
     const q = this.filterText.trim().toLowerCase();
     const filtered = list.filter(a => {
